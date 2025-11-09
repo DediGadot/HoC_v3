@@ -13,12 +13,22 @@ from .base import (
     SafetyWarning,
     TaskTemplate
 )
+from .loader import (
+    TemplateRegistry,
+    get_default_registry,
+    set_default_registry
+)
 
 __all__ = [
+    # Data models
     'VisualStyle',
     'TemplateObject',
     'StepEffect',
     'TemplateStep',
     'SafetyWarning',
-    'TaskTemplate'
+    'TaskTemplate',
+    # Loader
+    'TemplateRegistry',
+    'get_default_registry',
+    'set_default_registry'
 ]
