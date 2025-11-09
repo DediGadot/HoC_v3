@@ -1,0 +1,215 @@
+name: pad_thai
+category: cooking
+duration_estimate: 30min
+difficulty: intermediate
+description: Traditional Thai stir-fried rice noodles with shrimp, tofu, bean sprouts, and tamarind sauce
+
+visual_style:
+  arrow_color: "#FF6B6B"
+  text_font: "Arial Bold"
+  text_size: 36
+  text_color: "#FFFFFF"
+  callout_style: "rounded_rectangle"
+  callout_bg_color: "#000000AA"
+  progress_bar_position: "top_right"
+  use_spotlight_effect: true
+  use_step_counter: true
+
+steps:
+  - id: 1
+    title: "Soak rice noodles"
+    duration_estimate: "5min"
+    description: "Soak dried rice noodles in warm water until softened"
+    overlay_style: "standard"
+    objects:
+      - name: "rice noodles"
+        yolo_class: "bowl"
+        action: "point"
+        label: "Soak in warm water for 5 minutes"
+        position: "above"
+      - name: "warm water"
+        yolo_class: "bowl"
+        action: "highlight"
+        label: "Use warm, not boiling water"
+        position: "above"
+    effects:
+      - type: "blur_background"
+        intensity: 0.3
+        exclude_object: "rice noodles"
+
+  - id: 2
+    title: "Prepare ingredients"
+    duration_estimate: "10min"
+    description: "Chop vegetables, beat eggs, prepare shrimp and tofu"
+    overlay_style: "professional"
+    objects:
+      - name: "shrimp"
+        yolo_class: "bowl"
+        action: "spotlight"
+        label: "Fresh or frozen shrimp"
+        position: "above"
+      - name: "tofu"
+        yolo_class: "bowl"
+        action: "spotlight"
+        label: "Firm tofu, cut into cubes"
+        position: "above"
+      - name: "green onions"
+        yolo_class: "carrot"
+        action: "point"
+        label: "Cut into 2-inch pieces"
+        position: "right"
+      - name: "bean sprouts"
+        yolo_class: "bowl"
+        action: "highlight"
+        label: "Keep fresh and crisp"
+        position: "above"
+    effects:
+      - type: "blur_background"
+        intensity: 0.2
+
+  - id: 3
+    title: "Make tamarind sauce"
+    duration_estimate: "3min"
+    description: "Mix tamarind paste, fish sauce, sugar, and water"
+    overlay_style: "standard"
+    objects:
+      - name: "tamarind paste"
+        yolo_class: "bowl"
+        action: "point"
+        label: "2 tablespoons"
+        position: "above"
+      - name: "fish sauce"
+        yolo_class: "bottle"
+        action: "point"
+        label: "3 tablespoons"
+        position: "above"
+      - name: "palm sugar"
+        yolo_class: "bowl"
+        action: "point"
+        label: "2 tablespoons"
+        position: "above"
+      - name: "mixing bowl"
+        yolo_class: "bowl"
+        action: "highlight"
+        label: "Mix until sugar dissolves"
+        position: "above"
+    effects: []
+
+  - id: 4
+    title: "Stir-fry in wok"
+    duration_estimate: "8min"
+    description: "Heat wok, cook shrimp and tofu, add noodles and sauce"
+    overlay_style: "professional"
+    objects:
+      - name: "wok"
+        yolo_class: "oven"
+        action: "spotlight"
+        label: "Heat on high"
+        position: "above"
+        motion_hint: "circular stirring motion"
+      - name: "oil"
+        yolo_class: "bottle"
+        action: "track_motion"
+        label: "2 tablespoons vegetable oil"
+        position: "above"
+      - name: "garlic"
+        yolo_class: "bowl"
+        action: "point"
+        label: "Add minced garlic"
+        position: "right"
+      - name: "spatula"
+        yolo_class: "knife"
+        action: "track_motion"
+        label: "Stir constantly"
+        position: "above"
+        motion_hint: "continuous stirring"
+    effects:
+      - type: "motion_trail"
+        object: "spatula"
+        trail_length: 15
+        intensity: 0.5
+
+  - id: 5
+    title: "Add noodles and seasonings"
+    duration_estimate: "3min"
+    description: "Add soaked noodles, sauce, and stir-fry until combined"
+    overlay_style: "standard"
+    objects:
+      - name: "noodles"
+        yolo_class: "bowl"
+        action: "track_motion"
+        label: "Add drained noodles"
+        position: "above"
+      - name: "sauce"
+        yolo_class: "bowl"
+        action: "track_motion"
+        label: "Pour tamarind sauce"
+        position: "above"
+    effects:
+      - type: "blur_background"
+        intensity: 0.2
+        exclude_object: "wok"
+
+  - id: 6
+    title: "Add eggs and vegetables"
+    duration_estimate: "2min"
+    description: "Push noodles aside, scramble eggs, mix in bean sprouts and green onions"
+    overlay_style: "standard"
+    objects:
+      - name: "eggs"
+        yolo_class: "bowl"
+        action: "point"
+        label: "2 eggs, lightly beaten"
+        position: "above"
+      - name: "bean sprouts"
+        yolo_class: "bowl"
+        action: "highlight"
+        label: "Add at end for crunch"
+        position: "right"
+      - name: "green onions"
+        yolo_class: "carrot"
+        action: "point"
+        label: "Stir in green parts"
+        position: "above"
+    effects: []
+
+  - id: 7
+    title: "Plate and garnish"
+    duration_estimate: "1min"
+    description: "Transfer to plate, garnish with peanuts, lime, and cilantro"
+    overlay_style: "professional"
+    objects:
+      - name: "serving plate"
+        yolo_class: "bowl"
+        action: "highlight"
+        label: "Use large platter"
+        position: "above"
+      - name: "peanuts"
+        yolo_class: "bowl"
+        action: "point"
+        label: "Crushed roasted peanuts"
+        position: "right"
+      - name: "lime wedges"
+        yolo_class: "orange"
+        action: "point"
+        label: "Fresh lime wedges"
+        position: "above"
+      - name: "cilantro"
+        yolo_class: "broccoli"
+        action: "point"
+        label: "Fresh cilantro leaves"
+        position: "right"
+    effects:
+      - type: "zoom_in"
+        object: "serving plate"
+        intensity: 0.3
+
+safety_warnings:
+  - step_id: 4
+    warning: "⚠️ Hot wok - use caution when stir-frying"
+    position: "top_center"
+    duration: 5.0
+  - step_id: 4
+    warning: "⚠️ Keep heat high but watch for burning"
+    position: "bottom_center"
+    duration: 3.0

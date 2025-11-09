@@ -1,0 +1,224 @@
+name: coffee_machine
+category: repair
+duration_estimate: 20min
+difficulty: beginner
+description: Troubleshoot and repair a standard drip coffee machine that isn't brewing
+
+visual_style:
+  arrow_color: "#4ECDC4"
+  text_font: "Arial Bold"
+  text_size: 36
+  text_color: "#FFFFFF"
+  callout_style: "simple_box"
+  callout_bg_color: "#000000BB"
+  progress_bar_position: "top_right"
+  use_spotlight_effect: true
+  use_step_counter: true
+
+steps:
+  - id: 1
+    title: "Safety first"
+    duration_estimate: "30s"
+    description: "Unplug the coffee machine and let it cool down completely"
+    overlay_style: "standard"
+    objects:
+      - name: "coffee machine"
+        yolo_class: "microwave"
+        action: "highlight"
+        label: "Ensure machine is unplugged"
+        position: "above"
+      - name: "power cord"
+        yolo_class: "remote"
+        action: "point"
+        label: "Remove from outlet"
+        position: "right"
+    effects:
+      - type: "blur_background"
+        intensity: 0.4
+        exclude_object: "coffee machine"
+
+  - id: 2
+    title: "Empty water reservoir"
+    duration_estimate: "1min"
+    description: "Remove and empty the water reservoir"
+    overlay_style: "standard"
+    objects:
+      - name: "water reservoir"
+        yolo_class: "cup"
+        action: "spotlight"
+        label: "Lift to remove"
+        position: "above"
+        motion_hint: "lift straight up"
+      - name: "sink"
+        yolo_class: "sink"
+        action: "point"
+        label: "Empty into sink"
+        position: "below"
+    effects: []
+
+  - id: 3
+    title: "Check water inlet valve"
+    duration_estimate: "3min"
+    description: "Inspect the water inlet valve for clogs or mineral buildup"
+    overlay_style: "professional"
+    objects:
+      - name: "inlet valve"
+        yolo_class: "remote"
+        action: "spotlight"
+        label: "Check for blockages"
+        position: "right"
+      - name: "cotton swab"
+        yolo_class: "toothbrush"
+        action: "point"
+        label: "Clean gently if needed"
+        position: "above"
+      - name: "vinegar solution"
+        yolo_class: "bottle"
+        action: "highlight"
+        label: "Use for cleaning"
+        position: "left"
+    effects:
+      - type: "zoom_in"
+        object: "inlet valve"
+        intensity: 0.5
+
+  - id: 4
+    title: "Inspect heating element"
+    duration_estimate: "2min"
+    description: "Check the heating element for damage or mineral deposits"
+    overlay_style: "professional"
+    objects:
+      - name: "heating element"
+        yolo_class: "remote"
+        action: "spotlight"
+        label: "Look for burn marks or deposits"
+        position: "above"
+      - name: "multimeter"
+        yolo_class: "remote"
+        action: "point"
+        label: "Test continuity (optional)"
+        position: "right"
+    effects:
+      - type: "zoom_in"
+        object: "heating element"
+        intensity: 0.6
+
+  - id: 5
+    title: "Clean spray head"
+    duration_estimate: "4min"
+    description: "Remove and clean the spray head where water disperses over coffee grounds"
+    overlay_style: "standard"
+    objects:
+      - name: "spray head"
+        yolo_class: "remote"
+        action: "spotlight"
+        label: "Unscrew or unclip"
+        position: "above"
+        motion_hint: "counterclockwise rotation"
+      - name: "toothbrush"
+        yolo_class: "toothbrush"
+        action: "track_motion"
+        label: "Scrub holes clean"
+        position: "right"
+        motion_hint: "circular scrubbing"
+      - name: "descaling solution"
+        yolo_class: "bottle"
+        action: "point"
+        label: "Soak in descaler"
+        position: "left"
+    effects:
+      - type: "motion_trail"
+        object: "toothbrush"
+        trail_length: 10
+        intensity: 0.4
+
+  - id: 6
+    title: "Run descaling cycle"
+    duration_estimate: "8min"
+    description: "Fill reservoir with descaling solution and run a brew cycle"
+    overlay_style: "standard"
+    objects:
+      - name: "descaling solution"
+        yolo_class: "bottle"
+        action: "track_motion"
+        label: "Fill to max line"
+        position: "above"
+      - name: "water reservoir"
+        yolo_class: "cup"
+        action: "highlight"
+        label: "Reattach to machine"
+        position: "above"
+      - name: "brew button"
+        yolo_class: "remote"
+        action: "point"
+        label: "Start brew cycle"
+        position: "right"
+      - name: "carafe"
+        yolo_class: "cup"
+        action: "highlight"
+        label: "Place under spout"
+        position: "below"
+    effects: []
+
+  - id: 7
+    title: "Rinse thoroughly"
+    duration_estimate: "5min"
+    description: "Run 2-3 cycles with fresh water to remove descaling solution"
+    overlay_style: "standard"
+    objects:
+      - name: "fresh water"
+        yolo_class: "cup"
+        action: "point"
+        label: "Fill with clean water"
+        position: "above"
+      - name: "brew button"
+        yolo_class: "remote"
+        action: "point"
+        label: "Run 2-3 cycles"
+        position: "right"
+    effects: []
+
+  - id: 8
+    title: "Test and verify"
+    duration_estimate: "2min"
+    description: "Make a test brew to ensure machine is working properly"
+    overlay_style: "professional"
+    objects:
+      - name: "coffee grounds"
+        yolo_class: "bowl"
+        action: "point"
+        label: "Add coffee to filter"
+        position: "above"
+      - name: "filter basket"
+        yolo_class: "bowl"
+        action: "highlight"
+        label: "Insert into machine"
+        position: "above"
+      - name: "brew button"
+        yolo_class: "remote"
+        action: "spotlight"
+        label: "Start test brew"
+        position: "right"
+      - name: "hot coffee"
+        yolo_class: "cup"
+        action: "highlight"
+        label: "Check flow and temperature"
+        position: "below"
+    effects:
+      - type: "zoom_in"
+        object: "hot coffee"
+        intensity: 0.3
+
+safety_warnings:
+  - step_id: 1
+    warning: "⚠️ Always unplug before servicing"
+    position: "top_center"
+    duration: 5.0
+  - step_id: 4
+    warning: "⚠️ Do not touch heating element if recently used"
+    position: "top_center"
+    duration: 4.0
+  - step_id: 6
+    warning: "⚠️ Hot water - handle with care"
+    position: "bottom_center"
+    duration: 3.0
