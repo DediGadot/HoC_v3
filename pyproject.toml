@@ -13,12 +13,12 @@ dependencies = [
     "ultralytics>=8.0.0",
 
     # Video Processing
-    "ffmpegcv>=0.4.0",
+    "ffmpegcv>=0.3.0",
     "opencv-python>=4.8.0",
-    "scenedetect[opencv]>=0.6.3",
+    "scenedetect[opencv]>=0.6.0",
 
     # Computer Vision Models
-    "mediapipe>=0.10.8",
+    "mediapipe>=0.10.0",
 
     # Tracking & Smoothing
     "filterpy>=1.4.5",
@@ -27,18 +27,18 @@ dependencies = [
     "google-generativeai>=0.3.0",
 
     # Overlay Generation
-    "pillow>=10.1.0",
-    "matplotlib>=3.8.0",
+    "pillow>=10.0.0",
+    "matplotlib>=3.7.0",
     "numpy>=1.24.0",
 
     # Data & Config
-    "pydantic>=2.5.0",
+    "pydantic>=2.0.0",
     "pyyaml>=6.0",
 
     # CLI & Utils
     "typer>=0.9.0",
-    "loguru>=0.7.2",
-    "tqdm>=4.66.0",
+    "loguru>=0.7.0",
+    "tqdm>=4.65.0",
 ]
 
 [project.optional-dependencies]
