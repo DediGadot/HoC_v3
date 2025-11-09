@@ -135,12 +135,15 @@ class SceneAnalyzer:
             if not scene_list:
                 # No scene cuts detected - treat entire video as one scene
                 logger.warning("No scene cuts detected, treating video as single scene")
+                # Create mock time objects for single scene
+                frame_count = self.metadata['frame_count']
+                duration = self.metadata['duration']
                 scene_list = [
                     (
-                        type('Time', (), {'get_frames': lambda: 0, 'get_seconds': lambda: 0.0})(),
+                        type('Time', (), {'get_frames': lambda self=None: 0, 'get_seconds': lambda self=None: 0.0})(),
                         type('Time', (), {
-                            'get_frames': lambda: self.metadata['frame_count'],
-                            'get_seconds': lambda: self.metadata['duration']
+                            'get_frames': lambda self=None, fc=frame_count: fc,
+                            'get_seconds': lambda self=None, d=duration: d
                         })()
                     )
                 ]
@@ -149,12 +152,14 @@ class SceneAnalyzer:
             logger.error(f"Scene detection failed: {e}")
             # Fallback: single scene
             logger.warning("Falling back to single scene")
+            frame_count = self.metadata['frame_count']
+            duration = self.metadata['duration']
             scene_list = [
                 (
-                    type('Time', (), {'get_frames': lambda: 0, 'get_seconds': lambda: 0.0})(),
+                    type('Time', (), {'get_frames': lambda self=None: 0, 'get_seconds': lambda self=None: 0.0})(),
                     type('Time', (), {
-                        'get_frames': lambda: self.metadata['frame_count'],
-                        'get_seconds': lambda: self.metadata['duration']
+                        'get_frames': lambda self=None, fc=frame_count: fc,
+                        'get_seconds': lambda self=None, d=duration: d
                     })()
                 )
             ]
