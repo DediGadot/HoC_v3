@@ -211,7 +211,6 @@ def annotate(
             overlay_pipeline = OverlayGenerationPipeline(
                 video_path=str(input_video),
                 annotations_path=str(annotations_file),
-                template_name=template,
                 output_dir=work_dir / "overlays"
             )
             overlay_result = overlay_pipeline.process()
