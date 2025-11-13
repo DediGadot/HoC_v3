@@ -350,6 +350,45 @@ class DebugVisualizer:
                         'id': ovr_id
                     })
 
+        # Track top-level predictive overlays (NEXTGEN feature)
+        predictive_overlays = annotation_data.get('predictive_overlays', [])
+        logger.info(f"Found {len(predictive_overlays)} predictive overlays to track")
+
+        for overlay in predictive_overlays:
+            ovr_type = overlay.get('type', 'unknown')
+            ovr_id = overlay.get('overlay_id', f"predictive_{ovr_type}")
+
+            # Get timing - predictive overlays use trigger_frame
+            if 'trigger_frame' in overlay:
+                ovr_start = overlay['trigger_frame']
+
+                # Calculate duration
+                if 'duration_frames' in overlay:
+                    ovr_end = ovr_start + overlay['duration_frames']
+                elif overlay.get('duration') == 'phase_based':
+                    # Phase-based: ~3 seconds (90 frames at 30fps)
+                    ovr_end = ovr_start + 90
+                else:
+                    # Default: 2 seconds (60 frames at 30fps)
+                    ovr_end = ovr_start + 60
+            elif 'start_frame' in overlay and 'end_frame' in overlay:
+                # Fallback to start/end if already converted
+                ovr_start = overlay['start_frame']
+                ovr_end = overlay['end_frame']
+            else:
+                logger.warning(f"Predictive overlay {ovr_id} has no timing info - skipping")
+                continue
+
+            # Track across frames
+            for frame_num in range(ovr_start, ovr_end + 1):
+                if frame_num not in frame_to_overlays:
+                    frame_to_overlays[frame_num] = []
+                frame_to_overlays[frame_num].append({
+                    'type': ovr_type,
+                    'id': ovr_id,
+                    'predictive': True  # Mark as predictive for special rendering
+                })
+
         # Get keyframe indices if available
         if 'debug_data' in annotation_data:
             keyframe_indices = annotation_data['debug_data'].get('keyframe_indices', [])
@@ -676,13 +715,26 @@ class DebugVisualizer:
                 1
             )
 
+            # Highlight technique coaching if active
+            tech_highlights = [o for o in active_overlays if o['type'] == 'technique_highlight']
+            if tech_highlights:
+                cv2.putText(
+                    panel,
+                    f"🎓 Technique Coaching: {len(tech_highlights)} active",
+                    (width // 2 - 100, 45),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.45,
+                    (100, 255, 100),  # Bright green for coaching
+                    2
+                )
+
             # List overlay types
             overlay_types = [o['type'] for o in active_overlays[:5]]
             types_text = ", ".join(overlay_types)
             cv2.putText(
                 panel,
                 types_text[:50],
-                (width // 2 - 100, 50),
+                (width // 2 - 100, 65),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.4,
                 (150, 255, 150),
@@ -939,7 +991,7 @@ class DebugVisualizer:
         scenes_data: Dict[str, Any],
         detections_data: Dict[str, Any],
         annotations_data: Dict[str, Any],
-        gemini_raw_response: Optional[str] = None,
+        gemini_raw_response: Optional[Any] = None,
         output_name: str = "debug_report.html"
     ) -> Path:
         """
@@ -950,7 +1002,7 @@ class DebugVisualizer:
             scenes_data: Stage 1 output
             detections_data: Stage 2 output
             annotations_data: Stage 3 output
-            gemini_raw_response: Raw Gemini API response (optional)
+            gemini_raw_response: Raw Gemini API response (dict or str, optional)
             output_name: Output HTML filename
 
         Returns:
@@ -1209,10 +1261,22 @@ class DebugVisualizer:
 
         # Raw Gemini response (if available)
         if gemini_raw_response:
+            # Handle both dict and string responses
+            if isinstance(gemini_raw_response, dict):
+                import json
+                response_str = json.dumps(gemini_raw_response, indent=2)
+            else:
+                response_str = str(gemini_raw_response)
+
+            # Truncate and escape HTML
+            truncated = response_str[:2000]
+            # Basic HTML escaping
+            truncated = truncated.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
             html += f"""
         <div class="section">
             <h2>📝 Raw Gemini Response</h2>
-            <pre>{gemini_raw_response[:2000]}...</pre>
+            <pre>{truncated}...</pre>
         </div>
 """
 

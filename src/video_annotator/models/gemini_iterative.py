@@ -52,13 +52,25 @@ class RefinedAnnotations(BaseModel):
 
 
 class PredictiveOverlay(BaseModel):
-    """Predictive overlay from Pass 3."""
-    type: str = Field(..., description="next_step_hint, preemptive_warning, error_prevention, progress_estimate")
+    """Predictive overlay from Pass 3. Supports multiple overlay types including technique_highlight."""
+    type: str = Field(..., description="next_step_hint, preemptive_warning, error_prevention, progress_estimate, technique_highlight")
     trigger_frame: int = Field(..., description="Frame where overlay should appear")
-    message: str = Field(..., description="Overlay message text")
+
+    # Legacy fields (for next_step_hint, preemptive_warning, error_prevention)
+    message: Optional[str] = Field(None, description="Overlay message text (legacy)")
+
+    # New technique_highlight fields
+    instruction: Optional[str] = Field(None, description="Technique coaching instruction text")
+    practical_benefit: Optional[str] = Field(None, description="Practical outcome of this technique")
+    professional_context: Optional[str] = Field(None, description="Professional benchmark or context")
+    technique_type: Optional[str] = Field(None, description="hand_grip, tool_angle, body_posture, motion_pattern, multi_dimension")
+    phase: Optional[str] = Field(None, description="setup, execution, completion")
+
+    # Common fields
     confidence: float = Field(..., ge=0.0, le=1.0, description="Prediction confidence")
     style: Optional[str] = Field(None, description="Rendering style")
     duration_frames: Optional[int] = Field(None, description="How long to show overlay")
+    duration: Optional[str] = Field(None, description="Duration descriptor (e.g., 'phase_based')")
     target_frame: Optional[int] = Field(None, description="Frame when predicted event occurs")
 
 
@@ -117,17 +129,24 @@ class IterativeRefinementOrchestrator:
         >>> print(f"Approved: {len(result.annotations)}, Rejected: {result.rejected_count}")
     """
 
-    def __init__(self, gemini_client: Any, work_dir: Optional[Path] = None):
+    def __init__(self, gemini_client: Any, work_dir: Optional[Path] = None, cache_enabled: bool = True):
         """
         Initialize orchestrator.
 
         Args:
             gemini_client: Initialized GeminiClient instance
             work_dir: Directory for checkpoints (default: current directory)
+            cache_enabled: Whether to use caching (default: True)
         """
         self.client = gemini_client
         self.work_dir = work_dir or Path(".")
         self.work_dir.mkdir(parents=True, exist_ok=True)
+        self.cache_enabled = cache_enabled
+
+        # Initialize caches for each pass
+        from ..utils.gemini_cache import GeminiCache
+        self.pass1_cache = GeminiCache(cache_dir="work/cache", cache_type="pass1_discovery", enabled=cache_enabled)
+        self.pass2_cache = GeminiCache(cache_dir="work/cache", cache_type="pass2_critique", enabled=cache_enabled)
 
         # Load prompt templates
         prompts_dir = Path(__file__).parent.parent / "prompts"
@@ -142,6 +161,7 @@ class IterativeRefinementOrchestrator:
 
         logger.info("IterativeRefinementOrchestrator initialized")
         logger.info(f"  Work directory: {self.work_dir}")
+        logger.info(f"  Cache: {'ENABLED' if cache_enabled else 'DISABLED'}")
         logger.info(f"  Prompts loaded: discovery ({len(self.pass1_prompt_template)} chars), "
                    f"critique ({len(self.pass2_prompt_template)} chars), "
                    f"predictive ({len(self.pass3_prompt_template)} chars)")
@@ -161,8 +181,12 @@ class IterativeRefinementOrchestrator:
         """Save checkpoint to work directory."""
         checkpoint_path = self.work_dir / filename
 
-        # Convert Pydantic models to dict if needed
-        if hasattr(data, 'dict'):
+        # Convert Pydantic models to dict if needed (Pydantic v2 compatible)
+        if hasattr(data, 'model_dump'):
+            # Pydantic v2
+            data_dict = data.model_dump()
+        elif hasattr(data, 'dict'):
+            # Pydantic v1 (fallback)
             data_dict = data.dict()
         else:
             data_dict = data
@@ -275,6 +299,34 @@ class IterativeRefinementOrchestrator:
         Returns:
             DraftAnnotations: Draft task structure
         """
+        from ..utils.gemini_cache import compute_video_hash, compute_prompt_hash, compute_cache_key
+
+        # Compute cache key
+        video_hash = compute_video_hash(str(video_path))
+        prompt_hash = compute_prompt_hash(self.pass1_prompt_template)
+        model_name = getattr(self.client, 'model_name', 'gemini-2.0-flash')
+
+        cache_key = compute_cache_key(
+            video_hash=video_hash,
+            identifier="pass1",
+            prompt_hash=prompt_hash,
+            model_name=model_name,
+            temperature=0.7
+        )
+
+        # Check cache
+        cached_data = self.pass1_cache.get(cache_key)
+        if cached_data:
+            logger.info("✓ Cache HIT for Pass 1 - using cached discovery result")
+            draft = DraftAnnotations(**cached_data)
+            logger.success(f"Pass 1 loaded from cache (cost: ${draft.cost_estimate:.3f})")
+            logger.info(f"  Task: {draft.task_structure.task.get('name', 'Unknown')}")
+            logger.info(f"  Steps: {len(draft.task_structure.steps)}")
+            logger.info(f"  Confidence: {draft.task_structure.overall_confidence:.2f}")
+            return draft
+
+        # Cache miss - run discovery
+        logger.info("✗ Cache MISS for Pass 1 - running discovery...")
         start_time = time.time()
 
         # Sample frames at 5fps
@@ -300,6 +352,9 @@ class IterativeRefinementOrchestrator:
         # Save checkpoint
         self._save_checkpoint("pass1_draft.json", draft)
 
+        # Store in cache
+        self.pass1_cache.set(cache_key, draft.model_dump())
+
         logger.success(f"Pass 1 complete in {duration:.1f}s (cost: ${cost_estimate:.3f})")
         logger.info(f"  Task: {task_structure.task.get('name', 'Unknown')}")
         logger.info(f"  Steps: {len(task_structure.steps)}")
@@ -322,6 +377,40 @@ class IterativeRefinementOrchestrator:
         Returns:
             RefinedAnnotations: Refined task structure with improvements
         """
+        from ..utils.gemini_cache import compute_video_hash, compute_prompt_hash, compute_cache_key
+        import hashlib
+
+        # Compute cache key (includes draft output hash)
+        video_hash = compute_video_hash(str(video_path))
+        prompt_hash = compute_prompt_hash(self.pass2_prompt_template)
+
+        # Include draft hash in cache key (critique depends on draft)
+        draft_dict = draft.task_structure.model_dump() if hasattr(draft.task_structure, 'model_dump') else draft.task_structure.dict()
+        draft_json = json.dumps(draft_dict, indent=2)
+        draft_hash = hashlib.sha256(draft_json.encode()).hexdigest()[:12]
+
+        model_name = getattr(self.client, 'model_name', 'gemini-2.0-flash')
+
+        cache_key = compute_cache_key(
+            video_hash=video_hash,
+            identifier=f"pass2_draft{draft_hash}",
+            prompt_hash=prompt_hash,
+            model_name=model_name,
+            temperature=0.3
+        )
+
+        # Check cache
+        cached_data = self.pass2_cache.get(cache_key)
+        if cached_data:
+            logger.info("✓ Cache HIT for Pass 2 - using cached critique result")
+            refined = RefinedAnnotations(**cached_data)
+            logger.success(f"Pass 2 loaded from cache (cost: ${refined.cost_estimate:.3f})")
+            logger.info(f"  Improvements: {len(refined.improvements)}")
+            logger.info(f"  Confidence adjustments: {len(refined.confidence_adjustments)}")
+            return refined
+
+        # Cache miss - run critique
+        logger.info("✗ Cache MISS for Pass 2 - running critique...")
         start_time = time.time()
 
         # Sample same frames for consistency
@@ -329,7 +418,7 @@ class IterativeRefinementOrchestrator:
 
         # Build critique prompt with draft
         prompt = self.pass2_prompt_template.format(
-            draft_json=json.dumps(draft.task_structure.dict(), indent=2)
+            draft_json=draft_json
         )
 
         logger.info(f"Reviewing Pass 1 output with self-critique...")
@@ -343,7 +432,8 @@ class IterativeRefinementOrchestrator:
         )
 
         # Parse response (should include revised_structure, improvements, confidence_adjustments)
-        revised_structure = TaskStructure(**response.get('revised_structure', draft.task_structure.dict()))
+        draft_fallback = draft.task_structure.model_dump() if hasattr(draft.task_structure, 'model_dump') else draft.task_structure.dict()
+        revised_structure = TaskStructure(**response.get('revised_structure', draft_fallback))
         improvements = [PassImprovement(**imp) for imp in response.get('improvements', [])]
         confidence_adjustments = response.get('confidence_adjustments', {})
 
@@ -365,6 +455,9 @@ class IterativeRefinementOrchestrator:
         # Compare passes
         improvements_summary = self._compare_passes(draft.task_structure, revised_structure)
         self._save_checkpoint("pass2_improvements.json", improvements_summary)
+
+        # Store in cache
+        self.pass2_cache.set(cache_key, refined.model_dump())
 
         logger.success(f"Pass 2 complete in {duration:.1f}s (cost: ${cost_estimate:.3f})")
         logger.info(f"  Improvements: {len(improvements)}")
@@ -402,7 +495,8 @@ class IterativeRefinementOrchestrator:
                 gemini_client=self.client,
                 window_size=10,
                 overlap=5,
-                sampling_fps=10.0
+                sampling_fps=10.0,
+                cache_enabled=self.cache_enabled
             )
 
             # Extract motion context summary
@@ -421,8 +515,9 @@ class IterativeRefinementOrchestrator:
 
         # Build predictive prompt with motion context
         motion_context_str = json.dumps(motion_context, indent=2)
+        refined_dict = refined.revised_structure.model_dump() if hasattr(refined.revised_structure, 'model_dump') else refined.revised_structure.dict()
         prompt = self.pass3_prompt_template.format(
-            refined_json=json.dumps(refined.revised_structure.dict(), indent=2),
+            refined_json=json.dumps(refined_dict, indent=2),
             motion_context=motion_context_str
         )
 
@@ -438,7 +533,8 @@ class IterativeRefinementOrchestrator:
         )
 
         # Parse response
-        final_structure = TaskStructure(**response.get('final_structure', refined.revised_structure.dict()))
+        refined_fallback = refined.revised_structure.model_dump() if hasattr(refined.revised_structure, 'model_dump') else refined.revised_structure.dict()
+        final_structure = TaskStructure(**response.get('final_structure', refined_fallback))
         predictive_overlays = [PredictiveOverlay(**po) for po in response.get('predictive_overlays', [])]
 
         # ADAPTIVE DIFFICULTY: Detect skill level and adjust annotation density
@@ -512,18 +608,21 @@ class IterativeRefinementOrchestrator:
     def _summarize_temporal_sequence(self, sequence: Any) -> Dict[str, Any]:
         """
         Summarize temporal sequence analysis for prompt inclusion.
+        Enhanced to provide rich context for technique coaching.
 
         Args:
             sequence: TemporalSequence with all window analyses
 
         Returns:
-            dict: Condensed motion context summary
+            dict: Enriched motion context summary with technique coaching data
         """
         warnings_by_frame = {}
         high_risk_windows = []
         skill_progression = []
+        motion_examples = []
+        causality_chains = []
 
-        for analysis in sequence.analyses:
+        for idx, analysis in enumerate(sequence.analyses):
             # Collect warnings
             if analysis.prediction.warning_needed:
                 frame = analysis.prediction.warning_timing_frame
@@ -550,6 +649,32 @@ class IterativeRefinementOrchestrator:
                 "motion_intensity": analysis.motion_intensity
             })
 
+            # NEW: Collect example motion sequences (first, middle, last, plus any high-skill or high-intensity)
+            if idx == 0 or idx == len(sequence.analyses) // 2 or idx == len(sequence.analyses) - 1 or \
+               analysis.skill_level >= 4 or analysis.motion_intensity > 0.7:
+                motion_examples.append({
+                    "window_id": analysis.window_id,
+                    "frames": analysis.frame_range,
+                    "current_action": analysis.current_action.description if hasattr(analysis, 'current_action') else "N/A",
+                    "objects_in_motion": analysis.current_action.objects_in_motion if hasattr(analysis, 'current_action') and hasattr(analysis.current_action, 'objects_in_motion') else [],
+                    "intent": analysis.current_action.intent if hasattr(analysis, 'current_action') and hasattr(analysis.current_action, 'intent') else "N/A",
+                    "predicted_next": analysis.prediction.next_action if hasattr(analysis, 'prediction') else "N/A",
+                    "skill_level": analysis.skill_level,
+                    "motion_intensity": analysis.motion_intensity,
+                    "note": "start" if idx == 0 else "middle" if idx == len(sequence.analyses) // 2 else "end" if idx == len(sequence.analyses) - 1 else "high_complexity"
+                })
+
+            # NEW: Capture causality chains (prior → current → predicted)
+            if hasattr(analysis, 'causality') and analysis.causality:
+                causality_chains.append({
+                    "window_id": analysis.window_id,
+                    "frames": analysis.frame_range,
+                    "prior_action": analysis.causality.prior_action if hasattr(analysis.causality, 'prior_action') else "N/A",
+                    "current_action": analysis.current_action.description if hasattr(analysis, 'current_action') else "N/A",
+                    "predicted_next": analysis.prediction.next_action if hasattr(analysis, 'prediction') else "N/A",
+                    "reason": analysis.causality.reason if hasattr(analysis.causality, 'reason') else "N/A"
+                })
+
         summary = {
             "total_windows_analyzed": len(sequence.analyses),
             "overall_difficulty": sequence.overall_difficulty,
@@ -563,11 +688,25 @@ class IterativeRefinementOrchestrator:
                 "max_skill": max(s["skill_level"] for s in skill_progression),
                 "avg_skill": sum(s["skill_level"] for s in skill_progression) / len(skill_progression),
                 "avg_motion_intensity": sum(s["motion_intensity"] for s in skill_progression) / len(skill_progression)
+            },
+            # NEW: Example motion sequences showing actual actions and objects
+            "motion_sequence_examples": motion_examples[:5],  # Top 5 most interesting windows
+            # NEW: Causality chains showing intent → action → outcome flow
+            "causality_examples": causality_chains[:3],  # Top 3 causal chains
+            # NEW: Motion pattern insights for technique coaching
+            "technique_coaching_context": {
+                "rushed_windows": [w for w in skill_progression if w["motion_intensity"] > 0.7],
+                "low_skill_windows": [w for w in skill_progression if w["skill_level"] <= 2],
+                "coaching_opportunities": f"Detected {len([w for w in skill_progression if w['motion_intensity'] > 0.7])} rushed movements and {len([w for w in skill_progression if w['skill_level'] <= 2])} low-skill segments - provide detailed technique guidance for these areas",
+                "motion_intensity_range": f"{min(s['motion_intensity'] for s in skill_progression):.2f} to {max(s['motion_intensity'] for s in skill_progression):.2f}",
+                "skill_level_range": f"{min(s['skill_level'] for s in skill_progression)} to {max(s['skill_level'] for s in skill_progression)}"
             }
         }
 
         logger.debug(f"Motion context summary: {len(warnings_by_frame)} warnings, "
-                    f"{len(high_risk_windows)} high-risk windows")
+                    f"{len(high_risk_windows)} high-risk windows, "
+                    f"{len(motion_examples)} motion examples, "
+                    f"{len(causality_chains)} causality chains")
 
         return summary
 
@@ -642,11 +781,12 @@ class IterativeRefinementOrchestrator:
 
         # Filter steps by confidence
         for step in final.final_structure.steps:
+            step_dict = step.model_dump() if hasattr(step, 'model_dump') else step.dict()
             if step.confidence >= threshold:
-                approved.append(step.dict())
+                approved.append(step_dict)
             else:
                 rejected.append({
-                    "annotation": step.dict(),
+                    "annotation": step_dict,
                     "reason": "low_confidence",
                     "confidence": step.confidence,
                     "threshold": threshold
@@ -654,11 +794,12 @@ class IterativeRefinementOrchestrator:
 
         # Filter predictive overlays by confidence
         for overlay in final.predictive_overlays:
+            overlay_dict = overlay.model_dump() if hasattr(overlay, 'model_dump') else overlay.dict()
             if overlay.confidence >= threshold:
-                approved.append(overlay.dict())
+                approved.append(overlay_dict)
             else:
                 rejected.append({
-                    "annotation": overlay.dict(),
+                    "annotation": overlay_dict,
                     "reason": "low_confidence",
                     "confidence": overlay.confidence,
                     "threshold": threshold

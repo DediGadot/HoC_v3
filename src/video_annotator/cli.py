@@ -86,6 +86,21 @@ def annotate(
         False,
         "--use-nextgen",
         help="Use NEXTGEN 3-pass iterative refinement (zero-template mode with Gemini 2.5)"
+    ),
+    cache: bool = typer.Option(
+        True,
+        "--cache/--no-cache",
+        help="Enable/disable caching for Gemini API responses (default: enabled)"
+    ),
+    clear_cache: bool = typer.Option(
+        False,
+        "--clear-cache",
+        help="Clear all cache before running (forces fresh API calls)"
+    ),
+    cache_stats: bool = typer.Option(
+        False,
+        "--cache-stats",
+        help="Show detailed cache statistics after completion"
     )
 ):
     """
@@ -144,6 +159,7 @@ def annotate(
     logger.info(f"Work directory: {work_dir}")
     logger.info(f"NEXTGEN mode: {'ENABLED ✓ (3-pass refinement, Gemini 2.5)' if use_nextgen else 'disabled'}")
     logger.info(f"Debug mode: {'ENABLED ✓' if debug else 'disabled'}")
+    logger.info(f"Cache: {'ENABLED ✓ (API responses cached)' if cache else 'DISABLED (fresh API calls)'}")
 
     # Check for Gemini API key
     if not gemini_api_key:
@@ -159,6 +175,19 @@ def annotate(
     try:
         # Create work directory
         work_dir.mkdir(parents=True, exist_ok=True)
+
+        # Handle cache clearing if requested
+        if clear_cache:
+            logger.info("🗑️  Clearing all cache...")
+            from .utils.gemini_cache import GeminiCache
+
+            # Clear all cache types
+            for cache_type in ["temporal", "pass1_discovery", "pass2_critique"]:
+                cache_instance = GeminiCache(cache_dir="work/cache", cache_type=cache_type, enabled=True)
+                count = cache_instance.clear()
+                logger.success(f"  Cleared {count} {cache_type} cache entries")
+
+            logger.success("✅ Cache cleared successfully")
 
         # Initialize debug visualizer if debug mode enabled
         debug_viz = None
@@ -254,7 +283,8 @@ def annotate(
                         video_path=input_video,
                         work_dir=work_dir,
                         gemini_api_key=gemini_api_key,
-                        debug=debug
+                        debug=debug,
+                        cache_enabled=cache
                     )
                 else:
                     # Standard mode: Template-based single pass

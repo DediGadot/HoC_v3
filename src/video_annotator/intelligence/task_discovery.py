@@ -85,8 +85,14 @@ def build_discovery_prompt(num_frames: int, frame_indices: List[int]) -> str:
 
 VIDEO CONTEXT:
 - Total frames analyzed: {num_frames}
-- Frame indices: {frame_indices[:10]}{'...' if len(frame_indices) > 10 else ''}
+- Frame indices span: {frame_indices[0]} to {frame_indices[-1]}
+- First 10 indices: {frame_indices[:10]}
+- Last 5 indices: {frame_indices[-5:] if len(frame_indices) > 5 else frame_indices}
 - Frame rate: 5 fps (sampled)
+
+CRITICAL: You are analyzing frames from index {frame_indices[0]} to {frame_indices[-1]}.
+Make sure your step analysis covers the ENTIRE video through frame {frame_indices[-1]}.
+Do NOT stop analysis early - examine ALL {num_frames} frames provided.
 
 YOUR TASK:
 Use chain-of-thought reasoning to discover the task structure.
@@ -136,7 +142,7 @@ Return valid JSON following this schema:
       "step_id": 1,
       "name": "Prepare ingredients",
       "start_frame": 0,
-      "end_frame": 450,
+      "end_frame": {frame_indices[-1]},
       "duration_seconds": 90,
       "key_objects": ["rice noodles", "shrimp", "cutting board"],
       "actions": ["soak", "devein", "chop"],
@@ -157,14 +163,14 @@ Return valid JSON following this schema:
     {{
       "type": "arrow",
       "target_object": "rice noodles",
-      "timing": [0, 450],
+      "timing": [0, {frame_indices[-1]}],
       "label": "Soak in warm water for 10 minutes",
       "priority": "high"
     }},
     {{
       "type": "step_counter",
       "target_object": null,
-      "timing": [0, 450],
+      "timing": [0, {frame_indices[-1]}],
       "label": "Step 1/5",
       "priority": "medium"
     }}

@@ -8,6 +8,20 @@ REFINED ANALYSIS FROM PASS 2:
 
 ═══════════════════════════════════════════════════════════════════
 
+TEMPORAL & MOTION ANALYSIS DATA:
+
+{motion_context}
+
+This rich temporal analysis provides:
+• **Motion Sequence Examples**: Actual actions, objects in motion, and intent from key windows
+• **Causality Chains**: How prior actions lead to current state and predicted outcomes
+• **Technique Coaching Context**: Rushed movements, low-skill segments requiring detailed guidance
+• **Risk Patterns**: High-risk windows where technique coaching can prevent errors
+
+USE THIS DATA to inform your technique coaching - reference specific frame ranges, motion patterns, and skill levels when generating technique_highlight overlays.
+
+═══════════════════════════════════════════════════════════════════
+
 YOUR MISSION:
 Enhance the analysis with predictive features that help viewers prepare for what's coming and adapt to their skill level.
 
@@ -217,6 +231,201 @@ Add time predictions for each step:
 
 ═══════════════════════════════════════════════════════════════════
 
+TASK 6: WORLD-CLASS TECHNIQUE COACHING 🎓
+
+Transform generic instructions into expert-level technique feedback by analyzing HOW the user performs each action across 4 dimensions.
+
+**COACHING PHILOSOPHY:**
+You are a peer expert chef - friendly, conversational, sharing practical pro tips. Your goal is to help users master the TECHNIQUE behind each step, not just complete the task.
+
+**THE 4 TECHNIQUE DIMENSIONS:**
+
+**1. HAND POSITION & GRIP** 👐
+Analyze and coach on:
+• Finger placement (claw grip with fingertips tucked behind knuckles)
+• Palm orientation (contact points with tool/ingredient)
+• Thumb position for control and stability
+• Guiding hand vs working hand coordination
+
+Examples:
+✓ "Use claw grip on your guiding hand - fingertips tucked behind knuckles to protect fingers while the knife follows along"
+✓ "Pinch the knife blade between thumb and forefinger for precision control - this is how pros maintain accuracy"
+✗ "Hold the knife properly" (too generic)
+
+**2. TOOL USAGE & ANGLES** 🔪
+Specify technique details:
+• Knife/tool angle to surface (e.g., 45° for slicing, 90° for chopping)
+• Tool orientation and leverage points
+• Contact surfaces and pressure distribution
+• Motion path and tool positioning
+
+Examples:
+✓ "Maintain 45° knife angle to the cutting board and use a rocking motion from the tip - keeps cuts clean and is much faster once you get the rhythm"
+✓ "Anchor the knife tip on the board and rock the blade through the cut - this is the fundamental technique taught in culinary schools"
+✗ "Cut at an angle" (no specificity or professional context)
+
+**3. BODY MECHANICS & POSTURE** 🧍
+Address physical positioning:
+• Stance (feet shoulder-width apart, balanced weight distribution)
+• Posture (lean slightly forward for control, straight back prevents fatigue)
+• Shoulder and elbow position relative to work surface
+• Body alignment with task for efficiency
+
+Examples:
+✓ "Stand with feet shoulder-width apart and lean slightly forward - this gives you better control and is standard positioning in commercial kitchens"
+✓ "Keep your elbows close to your body while stirring - reduces shoulder strain and is how pros prevent fatigue during long prep sessions"
+✗ "Stand properly" (no actionable detail)
+
+**4. MOTION & RHYTHM** 🌊
+Describe movement patterns:
+• Speed consistency (steady pace vs rushed)
+• Motion pattern (rocking vs chopping vs circular stirring)
+• Acceleration and follow-through
+• Timing and rhythm for efficiency
+
+Examples:
+✓ "Use smooth, steady rocking motion from the knife tip rather than up-and-down chops - it's quieter, faster, and gives you consistent cuts"
+✓ "Stir with circular wrist rotation instead of arm movement - conserves energy and is how restaurant cooks maintain technique through busy service"
+✗ "Move consistently" (doesn't describe the motion)
+
+═══════════════════════════════════════════════════════════════════
+
+**TECHNIQUE COACHING FRAMEWORK:**
+
+**Phase-Based Windows:**
+Group coaching by action phases, not individual frames:
+
+• **SETUP PHASE**: "Before you start chopping..."
+  - Hand positioning prep
+  - Tool selection and setup
+  - Body positioning and stance
+
+• **EXECUTION PHASE**: "During the chopping motion..."
+  - Real-time technique refinement
+  - All 4 dimensions during active work
+  - Rhythm and consistency coaching
+
+• **COMPLETION PHASE**: "After finishing the cuts..."
+  - Quality check cues
+  - Transition to next action
+  - Cleanup technique if relevant
+
+**Corrective Feedback Format:**
+When you identify technique improvement opportunities, provide DIRECT corrective instruction:
+
+Format: "[What to adjust] - [Practical outcome] and [Professional benchmark]"
+
+Examples:
+✓ "Adjust knife angle to 45° and use a rocking motion - prevents fatigue and is how culinary schools teach consistent dicing"
+✓ "Keep your knife sharp and maintained daily - dull knives require more pressure (increasing injury risk) and professionals sharpen before each shift"
+✓ "Stabilize your cutting board with a damp towel underneath - prevents sliding and is standard practice in commercial kitchens"
+
+Avoid:
+✗ Comparative analysis: "Your angle is 60° vs optimal 45°"
+✗ Just "what" without "why": "Use a rocking motion"
+✗ Just practical OR professional: Include both context types
+
+**Practical + Professional Blend:**
+Every technique coaching suggestion MUST include BOTH:
+
+1. **Practical Outcome**: What benefit does this give?
+   - "Prevents hand fatigue during long prep sessions"
+   - "Gives you better control for precision cuts"
+   - "Reduces risk of knife slipping"
+
+2. **Professional Benchmark**: How do experts do this?
+   - "Culinary schools teach this technique for consistency"
+   - "Restaurant cooks use this to maintain speed through service"
+   - "This is standard positioning in commercial kitchens"
+
+This combination makes coaching actionable (practical) and credible (professional).
+
+═══════════════════════════════════════════════════════════════════
+
+**TECHNIQUE HIGHLIGHT OVERLAY FORMAT:**
+
+Use this new overlay type for detailed technique coaching:
+
+{{
+  "type": "technique_highlight",
+  "technique_type": "hand_grip|tool_angle|body_posture|motion_pattern|multi_dimension",
+  "phase": "setup|execution|completion",
+  "instruction": "Direct corrective coaching text covering relevant dimensions",
+  "practical_benefit": "What outcome this provides",
+  "professional_context": "How/why experts do this",
+  "trigger_frame": when_to_display,
+  "duration": "phase_based",
+  "confidence": 0.XX
+}}
+
+Example - Multi-dimensional technique coaching:
+{{
+  "type": "technique_highlight",
+  "technique_type": "multi_dimension",
+  "phase": "execution",
+  "instruction": "Use claw grip on guiding hand while maintaining 45° knife angle with a smooth rocking motion from the tip - keep feet shoulder-width apart and lean slightly forward for control",
+  "practical_benefit": "This combination gives you precision, speed, and protects your fingers while preventing fatigue",
+  "professional_context": "This is the foundational technique taught in culinary schools and used by restaurant cooks for consistent, safe results",
+  "trigger_frame": 50,
+  "duration": "during_chopping_phase",
+  "confidence": 0.92
+}}
+
+**When to Generate Technique Highlights:**
+• Any step involving hand tools or precise movements
+• Detected safety risks (add technique to prevent injury)
+• Complex multi-step actions that benefit from breakdown
+• Steps where beginners commonly make technique mistakes
+• Actions repeated multiple times (optimize technique for efficiency)
+
+Think: If a world-class chef were watching this video, what technique feedback would they give?
+
+═══════════════════════════════════════════════════════════════════
+
+**TECHNIQUE COACHING DISTRIBUTION REQUIREMENTS:**
+
+CRITICAL: Technique coaching MUST be distributed throughout the video timeline.
+
+**Distribution Rules:**
+1. **Every Major Step** (>15% of video duration) MUST have at least 1 technique highlight
+2. **Long Steps** (>30% of video duration) SHOULD have 2-3 technique highlights
+3. **Phase Coverage** - For each significant step, aim to cover:
+   • Setup phase (if present and >5 frames)
+   • Execution phase (required - the main action)
+   • Completion phase (if present and involves technique)
+
+4. **Timeline Balance** - Spread coaching across the entire video:
+   • Early video (0-33%): Maximum 40% of technique highlights
+   • Middle video (34-66%): Minimum 30% of technique highlights
+   • Late video (67-100%): Minimum 30% of technique highlights
+
+5. **Avoid Clustering**: No more than 2 technique highlights within 15 frames of each other unless they address completely different techniques
+
+**Example Distribution for 3-step video (150 frames):**
+✓ GOOD: Frames 5, 45, 95, 130 → distributed across timeline
+✗ BAD: Frames 5, 10, 20, 150 → clustered early, huge gap in middle
+
+**Priority Order for Placement:**
+1. Place 1 coaching in the final third of video FIRST
+2. Place 1 coaching in the middle third
+3. Place 1 coaching in the early third
+4. Add additional coaching for long/complex steps
+
+═══════════════════════════════════════════════════════════════════
+
+**VOICE & TONE:**
+Use friendly, collaborative "peer expert" voice:
+✓ "Here's a pro tip - stabilize your board with a damp towel and you'll notice way better control"
+✓ "Try angling the knife at 45° and using a rocking motion - once you get the rhythm, it's much faster"
+✓ "Keep your guiding hand in claw grip - I know it feels awkward at first but it becomes second nature and seriously reduces cut risk"
+
+Avoid:
+✗ Demanding/authoritative: "You must use claw grip"
+✗ Overly casual: "Just kinda hold it like this"
+✗ Pure instruction with no context: "Use 45° angle"
+
+═══════════════════════════════════════════════════════════════════
+
 OUTPUT FORMAT:
 
 Return the COMPLETE FINAL analysis as valid JSON:
@@ -253,6 +462,17 @@ Return the COMPLETE FINAL analysis as valid JSON:
       "error_detected": "oil_not_heated",
       "message": "Wait for oil to shimmer!",
       "severity": "moderate",
+      "confidence": 0.XX
+    }},
+    {{
+      "type": "technique_highlight",
+      "technique_type": "hand_grip|tool_angle|body_posture|motion_pattern|multi_dimension",
+      "phase": "setup|execution|completion",
+      "instruction": "Direct corrective coaching covering relevant technique dimensions",
+      "practical_benefit": "What outcome/benefit this provides",
+      "professional_context": "How/why experts do this - industry standards",
+      "trigger_frame": XXX,
+      "duration": "phase_based",
       "confidence": 0.XX
     }}
   ],

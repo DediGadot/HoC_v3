@@ -290,7 +290,8 @@ def analyze_video_temporal_sequence(
     gemini_client: Any,
     window_size: int = 10,
     overlap: int = 5,
-    sampling_fps: float = 10.0
+    sampling_fps: float = 10.0,
+    cache_enabled: bool = True
 ) -> TemporalSequence:
     """
     Analyze entire video with sliding temporal windows.
@@ -305,6 +306,7 @@ def analyze_video_temporal_sequence(
         window_size: Frames per window (default: 10)
         overlap: Overlap between consecutive windows (default: 5)
         sampling_fps: FPS to sample video at (default: 10.0)
+        cache_enabled: Whether to use caching (default: True)
 
     Returns:
         TemporalSequence: All temporal analyses for the video
@@ -321,6 +323,10 @@ def analyze_video_temporal_sequence(
         >>> print(f"Average difficulty: {sequence.overall_difficulty:.1f}/5")
     """
     from ..utils.video_io import VideoReader
+    from ..utils.gemini_cache import (
+        GeminiCache, compute_video_hash, compute_prompt_hash,
+        compute_cache_key, compute_frames_hash
+    )
 
     logger.info("=" * 70)
     logger.info("Starting Temporal Sequence Analysis")
@@ -328,6 +334,19 @@ def analyze_video_temporal_sequence(
     logger.info(f"Video: {video_path}")
     logger.info(f"Window size: {window_size}, Overlap: {overlap}")
     logger.info(f"Sampling FPS: {sampling_fps}")
+    logger.info(f"Cache: {'ENABLED' if cache_enabled else 'DISABLED'}")
+
+    # Initialize cache
+    cache = GeminiCache(cache_dir="work/cache", cache_type="temporal", enabled=cache_enabled)
+
+    # Compute video hash for cache keys
+    video_hash = compute_video_hash(str(video_path))
+    logger.info(f"Video hash: {video_hash}")
+
+    # Compute prompt hash for cache invalidation
+    sample_prompt = build_temporal_prompt([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 30.0, 0)
+    prompt_hash = compute_prompt_hash(sample_prompt)
+    logger.debug(f"Prompt hash: {prompt_hash}")
 
     # Sample frames from video
     logger.info("\n[Step 1] Sampling video frames...")
@@ -364,12 +383,39 @@ def analyze_video_temporal_sequence(
     logger.info(f"  Overlap: {overlap} frames")
     logger.info(f"  Stride: {stride} frames")
 
-    # Analyze each window
+    # Analyze each window (with caching)
     logger.info("\n[Step 3] Analyzing temporal windows...")
     analyses = []
 
     for window_id, (frames, indices) in enumerate(windows):
         try:
+            # Compute cache key for this window
+            window_identifier = f"window_{window_id}"
+            frames_hash = compute_frames_hash(indices)
+            model_name = getattr(gemini_client, 'model_name', 'gemini-2.0-flash')
+
+            cache_key = compute_cache_key(
+                video_hash=video_hash,
+                identifier=window_identifier,
+                prompt_hash=prompt_hash,
+                model_name=model_name,
+                temperature=0.5
+            )
+
+            # Check cache first
+            cached_data = cache.get(cache_key)
+
+            if cached_data:
+                logger.info(f"  ✓ Cache HIT for window {window_id}/{len(windows)}")
+                # Reconstruct TemporalAnalysis from cached data
+                analysis = TemporalAnalysis(**cached_data)
+                analyses.append(analysis)
+                logger.info(f"  Window {window_id}/{len(windows)} complete (from cache)")
+                continue
+
+            # Cache miss - call API
+            logger.info(f"  ✗ Cache MISS for window {window_id}/{len(windows)} - calling Gemini...")
+
             analysis = analyze_temporal_context(
                 frames=frames,
                 frame_indices=indices,
@@ -379,7 +425,10 @@ def analyze_video_temporal_sequence(
             )
             analyses.append(analysis)
 
-            logger.info(f"  Window {window_id}/{len(windows)} complete")
+            # Store in cache
+            cache.set(cache_key, analysis.model_dump())
+
+            logger.info(f"  Window {window_id}/{len(windows)} complete (API call + cached)")
 
         except Exception as e:
             logger.error(f"Window {window_id} failed: {e}")
@@ -388,6 +437,10 @@ def analyze_video_temporal_sequence(
 
     if not analyses:
         raise RuntimeError("All temporal window analyses failed")
+
+    # Log cache statistics
+    logger.info("\n[Cache Statistics]")
+    cache.log_stats()
 
     # Calculate overall metrics
     overall_difficulty = sum(a.skill_level for a in analyses) / len(analyses)

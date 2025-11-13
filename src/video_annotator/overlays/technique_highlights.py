@@ -74,7 +74,7 @@ class TechniqueHighlightGenerator:
     def __init__(
         self,
         font_size: int = 28,
-        padding: int = 18,
+        padding: int = 24,
         max_width: int = 600,
         position: str = "bottom-center"
     ):
@@ -82,8 +82,8 @@ class TechniqueHighlightGenerator:
         Initialize technique highlight generator.
 
         Args:
-            font_size: Font size in points
-            padding: Padding around content
+            font_size: Font size in points (default: 28)
+            padding: Padding around content in pixels (default: 24, increased for modern look)
             max_width: Maximum width for text wrapping (pixels)
             position: Screen position (bottom-center, bottom-left, bottom-right)
         """
@@ -98,8 +98,9 @@ class TechniqueHighlightGenerator:
 
         # Styling colors (purple/indigo theme for "pro" feel)
         self.accent_color = hex_to_rgba("#6C63FF", alpha=255)  # Purple
-        self.bg_color_base = hex_to_rgba("#2C2C54", alpha=200)  # Dark blue-gray
+        self.bg_color_base = hex_to_rgba("#2C2C54", alpha=230)  # Dark blue-gray (increased opacity)
         self.text_color = hex_to_rgba("#FFFFFF", alpha=255)  # White
+        self.text_shadow_color = hex_to_rgba("#000000", alpha=128)  # Black shadow for text
 
         logger.debug(
             f"Technique highlight generator initialized: {font_size}px font, "
@@ -167,7 +168,8 @@ class TechniqueHighlightGenerator:
         image_size: Tuple[int, int],
         fade_in_frames: int = 10,
         fade_out_frames: int = 10,
-        skill_level: Literal["beginner", "intermediate", "advanced"] = "intermediate"
+        skill_level: Literal["beginner", "intermediate", "advanced"] = "intermediate",
+        position: Optional[str] = None
     ) -> List[np.ndarray]:
         """
         Generate animated technique highlight sequence.
@@ -182,6 +184,7 @@ class TechniqueHighlightGenerator:
             fade_in_frames: Frames for fade-in animation
             fade_out_frames: Frames for fade-out animation
             skill_level: Current skill level (beginner tips are hidden)
+            position: Override position (bottom-center/bottom-left/bottom-right/top-center)
 
         Returns:
             list: Sequence of highlight overlay images as numpy arrays (RGBA)
@@ -223,7 +226,8 @@ class TechniqueHighlightGenerator:
             img = self._create_highlight_image(
                 tip_text,
                 image_size,
-                alpha
+                alpha,
+                position=position
             )
 
             frames.append(np.array(img))
@@ -298,7 +302,8 @@ class TechniqueHighlightGenerator:
         self,
         tip_text: str,
         image_size: Tuple[int, int],
-        alpha: float = 1.0
+        alpha: float = 1.0,
+        position: Optional[str] = None
     ) -> Image.Image:
         """
         Create a single technique highlight overlay.
@@ -307,6 +312,7 @@ class TechniqueHighlightGenerator:
             tip_text: Pro tip text
             image_size: Image size (width, height)
             alpha: Overall opacity (0.0 to 1.0)
+            position: Override position (None = use instance default)
 
         Returns:
             PIL Image: Highlight overlay (RGBA)
@@ -330,11 +336,15 @@ class TechniqueHighlightGenerator:
         # Add accent bar on left side
         accent_bar_width = 5
 
+        # Use override position if provided, otherwise use instance default
+        active_position = position if position is not None else self.position
+
         # Calculate position
         box_x, box_y = self._calculate_position(
             image_size,
             box_width + accent_bar_width,
-            box_height
+            box_height,
+            position=active_position
         )
 
         # Apply alpha to colors
@@ -342,24 +352,46 @@ class TechniqueHighlightGenerator:
         text_color = self._apply_alpha(self.text_color, alpha)
         accent_color = self._apply_alpha(self.accent_color, alpha)
 
-        # Draw accent bar (left edge)
+        # Draw accent bar (left edge) with rounded corners
+        corner_radius = 10
         accent_bbox = [
             box_x,
             box_y,
             box_x + accent_bar_width,
             box_y + box_height
         ]
-        draw.rectangle(accent_bbox, fill=accent_color)
+        self._draw_rounded_rectangle(draw, accent_bbox, corner_radius, accent_color)
 
-        # Draw main box (right of accent bar)
+        # Draw main box (right of accent bar) with rounded corners
         main_box_x = box_x + accent_bar_width
         main_bbox = [main_box_x, box_y, main_box_x + box_width, box_y + box_height]
-        draw.rectangle(main_bbox, fill=bg_color)
+        self._draw_rounded_rectangle(draw, main_bbox, corner_radius, bg_color)
 
-        # Draw text
+        # Draw text with enhanced legibility (outline + shadow)
         text_x = main_box_x + self.padding
         text_y = box_y + self.padding
 
+        # Apply alpha to shadow color
+        shadow_color = self._apply_alpha(self.text_shadow_color, alpha)
+
+        # 1. Draw text outline (4-direction for crisp edges)
+        for offset_x, offset_y in [(-1, -1), (-1, 1), (1, -1), (1, 1)]:
+            draw.multiline_text(
+                (text_x + offset_x, text_y + offset_y),
+                wrapped_text,
+                fill=shadow_color,
+                font=self.font
+            )
+
+        # 2. Draw drop shadow (2px offset down-right)
+        draw.multiline_text(
+            (text_x + 2, text_y + 2),
+            wrapped_text,
+            fill=shadow_color,
+            font=self.font
+        )
+
+        # 3. Draw main text (on top)
         draw.multiline_text(
             (text_x, text_y),
             wrapped_text,
@@ -393,42 +425,72 @@ class TechniqueHighlightGenerator:
         self,
         image_size: Tuple[int, int],
         box_width: int,
-        box_height: int
+        box_height: int,
+        position: Optional[str] = None
     ) -> Tuple[int, int]:
         """
         Calculate callout position based on screen location setting.
+        Supports 12-position grid: 3 rows × 4 columns.
 
         Args:
             image_size: Video frame size (width, height)
             box_width: Box width
             box_height: Box height
+            position: Position override (None = use self.position)
 
         Returns:
             tuple: (x, y) position for box
         """
         margin = 40  # Margin from screen edge
+        gap = 20  # Gap between adjacent positions
 
-        if self.position == "bottom-center":
-            x = (image_size[0] - box_width) // 2
-            y = image_size[1] - box_height - margin
+        # Use provided position or fall back to instance position
+        active_position = position if position is not None else self.position
 
-        elif self.position == "bottom-left":
-            x = margin
-            y = image_size[1] - box_height - margin
+        # Calculate grid positions
+        width = image_size[0]
+        height = image_size[1]
 
-        elif self.position == "bottom-right":
-            x = image_size[0] - box_width - margin
-            y = image_size[1] - box_height - margin
+        # X positions (4 columns)
+        x_left = margin
+        x_center_left = width // 3 - box_width // 2
+        x_center_right = 2 * width // 3 - box_width // 2
+        x_right = width - box_width - margin
 
-        elif self.position == "top-center":
-            x = (image_size[0] - box_width) // 2
-            y = margin
+        # Y positions (3 rows)
+        y_top = margin
+        y_middle = (height - box_height) // 2
+        y_bottom = height - box_height - margin
 
+        # Map position names to coordinates
+        position_map = {
+            # Top row
+            "top-left": (x_left, y_top),
+            "top-center-left": (x_center_left, y_top),
+            "top-center-right": (x_center_right, y_top),
+            "top-right": (x_right, y_top),
+            "top-center": (x_center_left, y_top),  # Backward compatibility
+
+            # Middle row
+            "middle-left": (x_left, y_middle),
+            "middle-center-left": (x_center_left, y_middle),
+            "middle-center-right": (x_center_right, y_middle),
+            "middle-right": (x_right, y_middle),
+
+            # Bottom row
+            "bottom-left": (x_left, y_bottom),
+            "bottom-center-left": (x_center_left, y_bottom),
+            "bottom-center-right": (x_center_right, y_bottom),
+            "bottom-right": (x_right, y_bottom),
+            "bottom-center": (x_center_left, y_bottom),  # Backward compatibility
+        }
+
+        if active_position in position_map:
+            x, y = position_map[active_position]
         else:
-            # Default to bottom-center
-            logger.warning(f"Unknown position '{self.position}', using bottom-center")
-            x = (image_size[0] - box_width) // 2
-            y = image_size[1] - box_height - margin
+            # Default to bottom-center-left
+            logger.warning(f"Unknown position '{active_position}', using bottom-center-left")
+            x, y = (x_center_left, y_bottom)
 
         return (x, y)
 
@@ -450,6 +512,29 @@ class TechniqueHighlightGenerator:
         r, g, b, a = color
         new_alpha = int(a * alpha)
         return (r, g, b, new_alpha)
+
+    def _draw_rounded_rectangle(
+        self,
+        draw: ImageDraw.ImageDraw,
+        bbox: List[int],
+        radius: int,
+        fill: Tuple[int, int, int, int]
+    ) -> None:
+        """
+        Draw a rounded rectangle.
+
+        Args:
+            draw: ImageDraw object
+            bbox: Bounding box [x1, y1, x2, y2]
+            radius: Corner radius in pixels
+            fill: Fill color (RGBA)
+        """
+        # Draw using PIL's built-in rounded_rectangle if available (Pillow 8.2+)
+        try:
+            draw.rounded_rectangle(bbox, radius=radius, fill=fill)
+        except AttributeError:
+            # Fallback for older Pillow versions - draw rectangle with normal corners
+            draw.rectangle(bbox, fill=fill)
 
 
 if __name__ == "__main__":

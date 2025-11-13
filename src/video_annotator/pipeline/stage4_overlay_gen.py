@@ -84,12 +84,20 @@ class OverlayGenerationPipeline:
             annotations_data = json.load(f)
 
         self.annotations = annotations_data['annotations']
-        self.template_name = annotations_data['template_name']
+        # Handle both template-based and NEXTGEN (zero-template) modes
+        self.template_name = annotations_data.get('template_name', 'nextgen')
         self.metadata = annotations_data.get('metadata', {})
+
+        # Load predictive overlays (NEXTGEN feature - top-level array)
+        self.predictive_overlays = annotations_data.get('predictive_overlays', [])
+
+        # For NEXTGEN mode, use task_name for better logging
+        task_name = annotations_data.get('task_name', 'Unknown Task')
+        display_name = self.template_name if self.template_name != 'nextgen' else f"NEXTGEN: {task_name}"
 
         logger.info(
             f"Loaded annotations: {len(self.annotations)} steps, "
-            f"template='{self.template_name}'"
+            f"mode={display_name}"
         )
 
         # Load detections for object tracking
@@ -267,7 +275,37 @@ class OverlayGenerationPipeline:
         for annotation in self.annotations:
             all_overlays.extend(annotation.get('overlays', []))
 
+        # Include top-level predictive overlays (NEXTGEN feature)
+        # These are VLM-generated overlays not tied to specific steps
+        step_based_count = len(all_overlays)
+
+        # Assign overlay_ids and normalize timing for predictive overlays
+        for i, overlay_spec in enumerate(self.predictive_overlays):
+            if 'overlay_id' not in overlay_spec:
+                # Generate ID based on type and index
+                overlay_type = overlay_spec.get('type', 'unknown')
+                overlay_spec['overlay_id'] = f"predictive_{overlay_type}_{i:03d}"
+
+            # Convert trigger_frame + duration to start_frame/end_frame
+            if 'trigger_frame' in overlay_spec and 'start_frame' not in overlay_spec:
+                trigger = overlay_spec['trigger_frame']
+                overlay_spec['start_frame'] = trigger
+
+                # Calculate end_frame based on duration
+                if 'duration_frames' in overlay_spec:
+                    overlay_spec['end_frame'] = trigger + overlay_spec['duration_frames']
+                elif overlay_spec.get('duration') == 'phase_based':
+                    # Phase-based: show for ~3 seconds (90 frames at 30fps)
+                    overlay_spec['end_frame'] = trigger + 90
+                else:
+                    # Default: 2 seconds (60 frames at 30fps)
+                    overlay_spec['end_frame'] = trigger + 60
+
+        all_overlays.extend(self.predictive_overlays)
+
         logger.info(f"Total overlays to generate: {len(all_overlays)}")
+        logger.info(f"  - Step-based overlays: {step_based_count}")
+        logger.info(f"  - Predictive overlays: {len(self.predictive_overlays)}")
 
         # Generate each overlay
         overlay_tracks = {}
@@ -1134,7 +1172,9 @@ class OverlayGenerationPipeline:
             "end_frame": end_frame,
             "files": frame_files,
             "directory": str(overlay_dir),
-            "message": message
+            "message": message,
+            "layer": spec.get('layer', 2),  # Informational - middle layer
+            "position": spec.get('position', 'top-center')
         }
 
     def _generate_preemptive_warning(self, spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -1195,7 +1235,9 @@ class OverlayGenerationPipeline:
             "directory": str(overlay_dir),
             "hazard_type": hazard_type,
             "severity": severity,
-            "message": message
+            "message": message,
+            "layer": spec.get('layer', 3),  # Critical - top layer priority
+            "position": spec.get('position', 'top-center')
         }
 
     def _generate_skill_indicator(self, spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -1249,9 +1291,16 @@ class OverlayGenerationPipeline:
     def _generate_technique_highlight(self, spec: Dict[str, Any]) -> Dict[str, Any]:
         """
         Generate technique highlight (pro tip) overlay (NEXTGEN adaptive feature).
+        Enhanced to support detailed coaching with practical benefits and professional context.
 
         Args:
-            spec: Technique highlight specification with tip text and skill level
+            spec: Technique highlight specification with:
+                - instruction: Main coaching text (or tip_text for legacy)
+                - practical_benefit: What outcome this provides (optional)
+                - professional_context: How/why experts do this (optional)
+                - technique_type: Type of technique (hand_grip, tool_angle, etc.)
+                - phase: Action phase (setup, execution, completion)
+                - skill_level: Difficulty level
 
         Returns:
             dict: Overlay track info with file paths
@@ -1259,14 +1308,39 @@ class OverlayGenerationPipeline:
         overlay_id = spec['overlay_id']
         start_frame = spec['start_frame']
         end_frame = spec['end_frame']
-        tip_text = spec.get('tip_text', 'Pro Tip: Advanced technique')
         skill_level = spec.get('skill_level', 'intermediate')
         duration = end_frame - start_frame
 
+        # Build rich coaching text from new fields (or fall back to legacy tip_text)
+        if 'instruction' in spec:
+            # New format: instruction + practical_benefit + professional_context
+            coaching_text = spec['instruction']
+
+            # Optionally append practical benefit and professional context
+            # if present (commented out to keep callout concise - can be enabled if desired)
+            # practical = spec.get('practical_benefit', '')
+            # professional = spec.get('professional_context', '')
+            # if practical:
+            #     coaching_text += f" ({practical})"
+            # if professional:
+            #     coaching_text += f" - {professional}"
+
+            tip_text = f"Pro Tip: {coaching_text}"
+        else:
+            # Legacy format
+            tip_text = spec.get('tip_text', 'Pro Tip: Advanced technique')
+
         logger.debug(
-            f"Generating technique highlight: '{tip_text}', "
+            f"Generating technique highlight: '{tip_text[:50]}...', "
+            f"type={spec.get('technique_type', 'N/A')}, "
+            f"phase={spec.get('phase', 'N/A')}, "
             f"skill_level={skill_level}, frames {start_frame}-{end_frame}"
         )
+
+        # Get assigned position (from layout manager) or use default
+        position = spec.get('position', 'bottom-center')
+
+        logger.debug(f"Using position: {position}")
 
         # Generate animated technique highlight sequence
         # Note: Auto-hides for beginner skill level
@@ -1276,6 +1350,7 @@ class OverlayGenerationPipeline:
             image_size=(self.video_width, self.video_height),
             fade_in_frames=10,
             fade_out_frames=10,
+            position=position,
             skill_level=skill_level
         )
 
@@ -1306,7 +1381,9 @@ class OverlayGenerationPipeline:
             "directory": str(overlay_dir),
             "tip_text": tip_text,
             "skill_level": skill_level,
-            "visible": skill_level != "beginner"
+            "visible": skill_level != "beginner",
+            "layer": spec.get('layer', 2),  # Z-order layer for rendering priority
+            "position": position  # Store position for reference
         }
 
 

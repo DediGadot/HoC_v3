@@ -21,7 +21,7 @@ Expected output: approved_annotations.json with full 3-pass checkpoints
 import json
 import asyncio
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from loguru import logger
 
 from ..models.gemini_client import GeminiClient
@@ -59,7 +59,8 @@ class NextGenUnderstandingPipeline:
         video_path: str,
         work_dir: Path,
         gemini_api_key: Optional[str] = None,
-        debug: bool = False
+        debug: bool = False,
+        cache_enabled: bool = True
     ):
         """
         Initialize next-gen understanding pipeline.
@@ -69,11 +70,13 @@ class NextGenUnderstandingPipeline:
             work_dir: Directory to save checkpoints and outputs
             gemini_api_key: Gemini API key (or use GEMINI_API_KEY env var)
             debug: Enable debug logging
+            cache_enabled: Enable caching for API responses (default: True)
         """
         self.video_path = Path(video_path)
         self.work_dir = Path(work_dir)
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self.debug = debug
+        self.cache_enabled = cache_enabled
 
         # Initialize Gemini client with thinking mode
         logger.info("Initializing Gemini 2.5 client with thinking mode...")
@@ -87,7 +90,8 @@ class NextGenUnderstandingPipeline:
         logger.info("Initializing 3-pass iterative refinement orchestrator...")
         self.orchestrator = IterativeRefinementOrchestrator(
             gemini_client=self.gemini_client,
-            work_dir=self.work_dir
+            work_dir=self.work_dir,
+            cache_enabled=cache_enabled
         )
 
         logger.success("Next-Gen pipeline initialized")
@@ -181,15 +185,48 @@ class NextGenUnderstandingPipeline:
         # Add predictive overlays
         predictive_overlays = []
         for overlay in self.orchestrator.pass3_output.predictive_overlays:
-            predictive_overlays.append({
+            overlay_dict = {
                 "type": overlay.type,
                 "trigger_frame": overlay.trigger_frame,
-                "message": overlay.message,
                 "confidence": overlay.confidence,
-                "style": overlay.style,
-                "duration_frames": overlay.duration_frames,
-                "target_frame": overlay.target_frame
-            })
+            }
+
+            # Add legacy message field if present
+            if overlay.message is not None:
+                overlay_dict["message"] = overlay.message
+
+            # Add technique_highlight fields if present
+            if overlay.instruction is not None:
+                overlay_dict["instruction"] = overlay.instruction
+            if overlay.practical_benefit is not None:
+                overlay_dict["practical_benefit"] = overlay.practical_benefit
+            if overlay.professional_context is not None:
+                overlay_dict["professional_context"] = overlay.professional_context
+            if overlay.technique_type is not None:
+                overlay_dict["technique_type"] = overlay.technique_type
+            if overlay.phase is not None:
+                overlay_dict["phase"] = overlay.phase
+
+            # Add optional common fields if present
+            if overlay.style is not None:
+                overlay_dict["style"] = overlay.style
+            if overlay.duration_frames is not None:
+                overlay_dict["duration_frames"] = overlay.duration_frames
+            if overlay.duration is not None:
+                overlay_dict["duration"] = overlay.duration
+            if overlay.target_frame is not None:
+                overlay_dict["target_frame"] = overlay.target_frame
+
+            predictive_overlays.append(overlay_dict)
+
+        # Apply overlay collision prevention (assign positions to avoid blocking)
+        from ..utils.overlay_layout import OverlayLayoutManager
+
+        layout_manager = OverlayLayoutManager()
+        predictive_overlays = layout_manager.assign_positions(
+            predictive_overlays,
+            total_frames=annotations[-1]['end_frame'] if annotations else 0
+        )
 
         # Build results
         results = {
@@ -228,12 +265,19 @@ class NextGenUnderstandingPipeline:
             logger.info("Debug mode: Adding debug_data to results...")
             keyframe_indices = self._get_keyframe_indices()
 
-            # Collect raw responses from all 3 passes for inspection
+            # Collect raw responses from all 3 passes for inspection (Pydantic v2 compatible)
+            def serialize_output(output):
+                if hasattr(output, 'model_dump'):
+                    return output.model_dump()
+                elif hasattr(output, 'dict'):
+                    return output.dict()
+                return None
+
             results['debug_data'] = {
                 'raw_gemini_response': {
-                    'pass1_discovery': self.orchestrator.pass1_output.dict() if hasattr(self.orchestrator.pass1_output, 'dict') else None,
-                    'pass2_critique': self.orchestrator.pass2_output.dict() if hasattr(self.orchestrator.pass2_output, 'dict') else None,
-                    'pass3_predictive': self.orchestrator.pass3_output.dict() if hasattr(self.orchestrator.pass3_output, 'dict') else None,
+                    'pass1_discovery': serialize_output(self.orchestrator.pass1_output),
+                    'pass2_critique': serialize_output(self.orchestrator.pass2_output),
+                    'pass3_predictive': serialize_output(self.orchestrator.pass3_output),
                 },
                 'keyframe_indices': keyframe_indices,
                 'nextgen_mode': True,  # Flag to indicate NEXTGEN debug data structure
@@ -246,7 +290,103 @@ class NextGenUnderstandingPipeline:
             }
             logger.success(f"Debug data added: {len(keyframe_indices)} keyframe indices")
 
+        # Validate coaching distribution
+        self._validate_coaching_distribution(
+            predictive_overlays,
+            annotations
+        )
+
         return results
+
+    def _validate_coaching_distribution(
+        self,
+        predictive_overlays: List[Dict],
+        annotations: List[Dict]
+    ) -> None:
+        """
+        Validate that technique coaching is distributed throughout video.
+
+        Logs warnings if coaching is clustered or missing from sections.
+
+        Args:
+            predictive_overlays: List of predictive overlay dicts
+            annotations: List of step annotations with start_frame/end_frame
+        """
+        coaching_overlays = [
+            o for o in predictive_overlays
+            if o['type'] == 'technique_highlight'
+        ]
+
+        if not coaching_overlays:
+            logger.warning("⚠️  No technique coaching overlays generated")
+            return
+
+        # Get total frames from last annotation
+        total_frames = max(a['end_frame'] for a in annotations) if annotations else 0
+
+        if total_frames == 0:
+            logger.warning("⚠️  Cannot validate distribution: total_frames = 0")
+            return
+
+        # Check distribution across video thirds
+        trigger_frames = sorted([o['trigger_frame'] for o in coaching_overlays])
+
+        third = total_frames // 3
+        early_count = sum(1 for f in trigger_frames if f < third)
+        middle_count = sum(1 for f in trigger_frames if third <= f < 2*third)
+        late_count = sum(1 for f in trigger_frames if f >= 2*third)
+
+        total_coaching = len(coaching_overlays)
+
+        # Log distribution stats
+        logger.info(
+            f"📊 Coaching distribution: Early={early_count} ({early_count/total_coaching:.0%}), "
+            f"Middle={middle_count} ({middle_count/total_coaching:.0%}), "
+            f"Late={late_count} ({late_count/total_coaching:.0%})"
+        )
+
+        # Warn if >50% in first third
+        if early_count / total_coaching > 0.5:
+            logger.warning(
+                f"⚠️  Coaching clustered early: {early_count}/{total_coaching} "
+                f"({early_count/total_coaching:.0%}) in first third of video"
+            )
+
+        # Warn if any third has zero
+        if late_count == 0 and total_frames > 90:  # Only warn for videos >3 seconds
+            logger.warning(
+                f"⚠️  No coaching in final third of video (frames {2*third}-{total_frames})"
+            )
+
+        # Check per-step coverage
+        for step in annotations:
+            step_start = step['start_frame']
+            step_end = step['end_frame']
+            step_duration = step_end - step_start
+
+            # Count coaching in this step
+            step_coaching = [
+                f for f in trigger_frames
+                if step_start <= f <= step_end
+            ]
+
+            # Warn if major step (>15% of video) has no coaching
+            if step_duration > total_frames * 0.15 and not step_coaching:
+                logger.warning(
+                    f"⚠️  Step {step['step_id']} '{step['title']}' has no coaching "
+                    f"despite being {step_duration} frames ({step_duration/total_frames:.0%} of video)"
+                )
+
+            # Info: log coaching for each step
+            if step_coaching:
+                logger.debug(
+                    f"   Step {step['step_id']} '{step['title']}': "
+                    f"{len(step_coaching)} coaching overlay(s) at frame(s) {step_coaching}"
+                )
+
+        logger.success(
+            f"✓ Coaching distribution validated: {total_coaching} overlays across {total_frames} frames"
+        )
 
     def _save_checkpoint_summary(self, approved: Any):
         """
@@ -335,7 +475,8 @@ def run_stage3_nextgen(
     video_path: str,
     work_dir: Path,
     gemini_api_key: Optional[str] = None,
-    debug: bool = False
+    debug: bool = False,
+    cache_enabled: bool = True
 ) -> Dict[str, Any]:
     """
     Run Stage 3 with next-gen zero-template pipeline.
@@ -348,6 +489,7 @@ def run_stage3_nextgen(
         work_dir: Directory for outputs
         gemini_api_key: Gemini API key (optional)
         debug: Enable debug logging
+        cache_enabled: Enable caching for API responses (default: True)
 
     Returns:
         dict: Annotation results
@@ -365,7 +507,8 @@ def run_stage3_nextgen(
         video_path=video_path,
         work_dir=work_dir,
         gemini_api_key=gemini_api_key,
-        debug=debug
+        debug=debug,
+        cache_enabled=cache_enabled
     )
 
     # Run async pipeline
