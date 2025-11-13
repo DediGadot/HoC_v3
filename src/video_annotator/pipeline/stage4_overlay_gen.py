@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 from typing import Dict, List, Any, Tuple
 import numpy as np
+import cv2
 from PIL import Image
 
 from loguru import logger
@@ -25,6 +26,10 @@ from ..utils.video_io import get_video_info
 from ..utils.log_config import progress_bar
 from ..overlays.arrows import ArrowGenerator
 from ..overlays.callouts import CalloutGenerator
+from ..overlays.next_step_hints import NextStepHintGenerator
+from ..overlays.preemptive_warnings import PreemptiveWarningGenerator
+from ..overlays.skill_indicators import SkillIndicatorGenerator
+from ..overlays.technique_highlights import TechniqueHighlightGenerator
 
 
 class OverlayGenerationPipeline:
@@ -57,7 +62,8 @@ class OverlayGenerationPipeline:
         self,
         video_path: str,
         annotations_path: str,
-        output_dir: Path
+        output_dir: Path,
+        detections_path: str = None
     ):
         """
         Initialize overlay generation pipeline.
@@ -66,6 +72,7 @@ class OverlayGenerationPipeline:
             video_path: Path to input video file
             annotations_path: Path to Stage 3 annotations JSON
             output_dir: Directory to save overlay PNG sequences
+            detections_path: Optional path to Stage 2 detections JSON for object tracking
         """
         self.video_path = str(video_path)
         self.output_dir = Path(output_dir)
@@ -84,6 +91,22 @@ class OverlayGenerationPipeline:
             f"Loaded annotations: {len(self.annotations)} steps, "
             f"template='{self.template_name}'"
         )
+
+        # Load detections for object tracking
+        self.detections = None
+        self.detection_index = {}  # frame_id -> detections mapping
+
+        if detections_path:
+            self._load_detections(detections_path)
+        else:
+            # Try to find detections file automatically
+            video_stem = Path(video_path).stem
+            auto_detections_path = Path(annotations_path).parent / f"{video_stem}_detections.json"
+            if auto_detections_path.exists():
+                logger.info(f"Auto-detected detections file: {auto_detections_path}")
+                self._load_detections(str(auto_detections_path))
+            else:
+                logger.warning("No detections file found - using fallback positioning")
 
         # Get video info for dimensions
         video_info = get_video_info(self.video_path)
@@ -104,6 +127,124 @@ class OverlayGenerationPipeline:
             bg_color="#000000AA",
             font_size=36
         )
+
+        # Initialize NEXTGEN predictive overlay generators
+        self.next_step_gen = NextStepHintGenerator(
+            text_color="#FFFFFF",
+            bg_color="#4A90E2",
+            font_size=32,
+            position="top-center"
+        )
+        self.warning_gen = PreemptiveWarningGenerator(
+            font_size=42,
+            show_countdown=True,
+            fps=self.video_fps
+        )
+        self.skill_indicator_gen = SkillIndicatorGenerator(
+            font_size=24,
+            star_size=20,
+            position="top-right"
+        )
+        self.technique_gen = TechniqueHighlightGenerator(
+            font_size=28,
+            position="bottom-center"
+        )
+
+    def _load_detections(self, detections_path: str):
+        """
+        Load object detections from Stage 2 for tracking.
+
+        Args:
+            detections_path: Path to detections JSON file
+        """
+        logger.info(f"Loading object detections from {detections_path}")
+
+        with open(detections_path, 'r') as f:
+            detections_data = json.load(f)
+
+        self.detections = detections_data['detections']
+
+        # Build index for fast frame lookup
+        for frame_det in self.detections:
+            frame_id = frame_det['frame_id']
+            self.detection_index[frame_id] = frame_det['objects']
+
+        logger.success(
+            f"Loaded {len(self.detections)} frames with "
+            f"{sum(len(f['objects']) for f in self.detections)} total detections"
+        )
+
+    def _find_object_in_frame(
+        self,
+        frame_id: int,
+        target_object: str,
+        class_name: str = None
+    ) -> Tuple[int, int] | None:
+        """
+        Find object position in a specific frame.
+
+        Args:
+            frame_id: Frame number to search
+            target_object: Object name from template (e.g., "green onions")
+            class_name: YOLO class to search for (e.g., "bowl", "knife")
+
+        Returns:
+            tuple: (x, y) centroid position or None if not found
+        """
+        if not self.detections or frame_id not in self.detection_index:
+            return None
+
+        objects = self.detection_index[frame_id]
+
+        # Try to find object by class name
+        if class_name:
+            for obj in objects:
+                if obj['class_name'] == class_name:
+                    # Use smoothed bbox if available, otherwise regular bbox
+                    bbox = obj.get('smoothed_bbox', obj.get('bbox'))
+                    if bbox:
+                        # Return centroid
+                        x1, y1, x2, y2 = bbox
+                        return (int((x1 + x2) / 2), int((y1 + y2) / 2))
+
+        # If not found by class, try to match any relevant object
+        # (could enhance with fuzzy matching on object names)
+        if objects:
+            # Return first object as fallback
+            obj = objects[0]
+            bbox = obj.get('smoothed_bbox', obj.get('bbox'))
+            if bbox:
+                x1, y1, x2, y2 = bbox
+                return (int((x1 + x2) / 2), int((y1 + y2) / 2))
+
+        return None
+
+    def _track_object_across_frames(
+        self,
+        start_frame: int,
+        end_frame: int,
+        target_object: str,
+        class_name: str = None
+    ) -> List[Tuple[int, int] | None]:
+        """
+        Track object position across a frame range.
+
+        Args:
+            start_frame: Starting frame number
+            end_frame: Ending frame number
+            target_object: Object name from template
+            class_name: YOLO class to match
+
+        Returns:
+            list: List of (x, y) positions for each frame, None if object not visible
+        """
+        positions = []
+
+        for frame_id in range(start_frame, end_frame):
+            pos = self._find_object_in_frame(frame_id, target_object, class_name)
+            positions.append(pos)
+
+        return positions
 
     def process(self) -> Dict[str, Any]:
         """
@@ -145,6 +286,21 @@ class OverlayGenerationPipeline:
                 track = self._generate_callout_overlay(overlay_spec)
             elif overlay_type == 'step_counter':
                 track = self._generate_step_counter(overlay_spec)
+            elif overlay_type == 'highlight_box':
+                track = self._generate_highlight_box(overlay_spec)
+            elif overlay_type == 'safety_warning':
+                track = self._generate_safety_warning(overlay_spec)
+            elif overlay_type == 'progress_bar':
+                track = self._generate_progress_bar(overlay_spec)
+            # NEXTGEN predictive overlays
+            elif overlay_type == 'next_step_hint':
+                track = self._generate_next_step_hint(overlay_spec)
+            elif overlay_type == 'preemptive_warning':
+                track = self._generate_preemptive_warning(overlay_spec)
+            elif overlay_type == 'skill_indicator':
+                track = self._generate_skill_indicator(overlay_spec)
+            elif overlay_type == 'technique_highlight':
+                track = self._generate_technique_highlight(overlay_spec)
             else:
                 logger.warning(f"Unknown overlay type: {overlay_type}")
                 continue
@@ -179,10 +335,10 @@ class OverlayGenerationPipeline:
 
     def _generate_arrow_overlay(self, spec: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Generate arrow overlay PNG sequence.
+        Generate arrow overlay PNG sequence with object tracking.
 
         Args:
-            spec: Arrow overlay specification
+            spec: Arrow overlay specification with optional target_object
 
         Returns:
             dict: Overlay track info with file paths
@@ -192,10 +348,46 @@ class OverlayGenerationPipeline:
         end_frame = spec['end_frame']
         duration = end_frame - start_frame
 
-        # Get positions (for now, use fixed positions - in full implementation
-        # these would come from object tracking)
-        start_pos = (self.video_width // 4, self.video_height // 4)
-        end_pos = (self.video_width // 2, self.video_height // 2)
+        target_object = spec.get('target_object', None)
+        target_class = spec.get('target_class', None)
+
+        # Try to find object position using tracking
+        tracked_position = None
+        if self.detections and target_object:
+            # Find object at middle frame for target position
+            mid_frame = (start_frame + end_frame) // 2
+            tracked_position = self._find_object_in_frame(
+                mid_frame,
+                target_object,
+                target_class
+            )
+
+            if tracked_position:
+                logger.debug(
+                    f"Tracked '{target_object}' to position {tracked_position} "
+                    f"at frame {mid_frame}"
+                )
+            else:
+                logger.warning(
+                    f"Could not track '{target_object}' - using fallback position"
+                )
+
+        # Determine arrow start and end positions
+        if tracked_position:
+            # Arrow points TO the tracked object
+            end_pos = tracked_position
+
+            # Start position: offset from object (arrow comes from side)
+            offset_x = -200  # Offset to the left
+            offset_y = -100  # Offset upward
+            start_pos = (
+                max(50, end_pos[0] + offset_x),
+                max(50, end_pos[1] + offset_y)
+            )
+        else:
+            # Fallback to reasonable default positions
+            start_pos = (self.video_width // 4, self.video_height // 3)
+            end_pos = (self.video_width // 2, self.video_height // 2)
 
         logger.debug(f"Generating arrow: {start_pos} → {end_pos}, {duration} frames")
 
@@ -229,7 +421,9 @@ class OverlayGenerationPipeline:
             "start_frame": start_frame,
             "end_frame": end_frame,
             "files": frame_files,
-            "directory": str(overlay_dir)
+            "directory": str(overlay_dir),
+            "tracked": tracked_position is not None,
+            "target_object": target_object
         }
 
     def _generate_callout_overlay(self, spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -340,6 +534,779 @@ class OverlayGenerationPipeline:
             "end_frame": end_frame,
             "files": frame_files,
             "directory": str(overlay_dir)
+        }
+
+    def _generate_highlight_box(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generate highlight box overlay that tracks a detected object.
+
+        Args:
+            spec: Highlight box specification with target_object
+
+        Returns:
+            dict: Overlay track info with file paths
+        """
+        overlay_id = spec['overlay_id']
+        start_frame = spec['start_frame']
+        end_frame = spec['end_frame']
+        target_object = spec.get('target_object', None)
+        target_class = spec.get('target_class', None)
+        color = spec.get('color', '#FFC107')  # Amber by default
+        thickness = spec.get('thickness', 4)
+        pulse = spec.get('pulse', True)  # Animated pulsing effect
+        label = spec.get('label', None)
+
+        logger.debug(f"Generating highlight box: target='{target_object}' frames {start_frame}-{end_frame}")
+
+        if not self.detections:
+            logger.warning(f"No detections available for highlight box '{overlay_id}' - skipping")
+            return None
+
+        # Convert hex color to RGB
+        color_rgb = tuple(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
+
+        # Create overlay directory
+        overlay_dir = self.output_dir / overlay_id
+        overlay_dir.mkdir(exist_ok=True)
+
+        frame_files = []
+        tracked_count = 0
+
+        for frame_num in range(start_frame, end_frame + 1):
+            # Find object in this frame
+            obj_info = self._find_object_bbox_in_frame(
+                frame_num,
+                target_object,
+                target_class
+            )
+
+            # Create blank transparent image
+            img = np.zeros((self.video_height, self.video_width, 4), dtype=np.uint8)
+
+            if obj_info:
+                bbox, class_name, conf = obj_info
+                x1, y1, x2, y2 = [int(v) for v in bbox]
+
+                # Calculate pulse effect
+                if pulse:
+                    progress = (frame_num - start_frame) / (end_frame - start_frame)
+                    pulse_factor = 0.8 + 0.2 * abs(np.sin(progress * 4 * np.pi))
+                    curr_thickness = int(thickness * pulse_factor)
+                    curr_alpha = int(200 * pulse_factor)
+                else:
+                    curr_thickness = thickness
+                    curr_alpha = 200
+
+                # Draw highlight box
+                color_rgba = (*color_rgb, curr_alpha)
+                cv2.rectangle(img, (x1, y1), (x2, y2), color_rgba, curr_thickness)
+
+                # Add corner accents (short lines at corners)
+                corner_len = 20
+                cv2.line(img, (x1, y1), (x1 + corner_len, y1), color_rgba, curr_thickness + 2)
+                cv2.line(img, (x1, y1), (x1, y1 + corner_len), color_rgba, curr_thickness + 2)
+                cv2.line(img, (x2, y1), (x2 - corner_len, y1), color_rgba, curr_thickness + 2)
+                cv2.line(img, (x2, y1), (x2, y1 + corner_len), color_rgba, curr_thickness + 2)
+                cv2.line(img, (x1, y2), (x1 + corner_len, y2), color_rgba, curr_thickness + 2)
+                cv2.line(img, (x1, y2), (x1, y2 - corner_len), color_rgba, curr_thickness + 2)
+                cv2.line(img, (x2, y2), (x2 - corner_len, y2), color_rgba, curr_thickness + 2)
+                cv2.line(img, (x2, y2), (x2, y2 - corner_len), color_rgba, curr_thickness + 2)
+
+                # Add label if specified
+                if label:
+                    label_text = f"{label} ({conf:.0%})"
+                    font = cv2.FONT_HERSHEY_SIMPLEX
+                    font_scale = 0.6
+                    label_thickness = 2
+
+                    # Get text size
+                    (text_width, text_height), baseline = cv2.getTextSize(
+                        label_text, font, font_scale, label_thickness
+                    )
+
+                    # Draw label background
+                    label_y = y1 - 10
+                    if label_y < text_height + 10:
+                        label_y = y1 + text_height + 10
+
+                    cv2.rectangle(
+                        img,
+                        (x1, label_y - text_height - 5),
+                        (x1 + text_width + 10, label_y + 5),
+                        (*color_rgb, curr_alpha),
+                        -1
+                    )
+
+                    # Draw label text
+                    cv2.putText(
+                        img,
+                        label_text,
+                        (x1 + 5, label_y),
+                        font,
+                        font_scale,
+                        (255, 255, 255, curr_alpha),
+                        label_thickness
+                    )
+
+                tracked_count += 1
+
+            # Save frame
+            filename = f"{overlay_id}_frame_{frame_num:06d}.png"
+            filepath = overlay_dir / filename
+            img_pil = Image.fromarray(img)
+            img_pil.save(filepath)
+            frame_files.append(str(filepath))
+
+        if tracked_count > 0:
+            logger.success(
+                f"Highlight box tracked '{target_object}' in {tracked_count}/{end_frame - start_frame + 1} frames"
+            )
+        else:
+            logger.warning(
+                f"Highlight box could not track '{target_object}' in any frames"
+            )
+
+        return {
+            "type": "highlight_box",
+            "start_frame": start_frame,
+            "end_frame": end_frame,
+            "files": frame_files,
+            "directory": str(overlay_dir),
+            "tracked": tracked_count > 0,
+            "target_object": target_object,
+            "frames_tracked": tracked_count
+        }
+
+    def _find_object_bbox_in_frame(
+        self,
+        frame_id: int,
+        target_object: str,
+        class_name: str = None
+    ) -> tuple | None:
+        """
+        Find object bounding box in a specific frame.
+
+        Returns:
+            tuple: (bbox, class_name, confidence) or None if not found
+        """
+        if not self.detections or frame_id not in self.detection_index:
+            return None
+
+        objects = self.detection_index[frame_id]
+
+        # Try to find object by class name
+        if class_name:
+            for obj in objects:
+                if obj['class_name'] == class_name:
+                    bbox = obj.get('smoothed_bbox', obj.get('bbox'))
+                    if bbox:
+                        return (bbox, obj['class_name'], obj['confidence'])
+
+        # Fallback to first object
+        if objects:
+            obj = objects[0]
+            bbox = obj.get('smoothed_bbox', obj.get('bbox'))
+            if bbox:
+                return (bbox, obj['class_name'], obj['confidence'])
+
+        return None
+
+    def _generate_safety_warning(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generate safety warning overlay near dangerous objects.
+
+        Args:
+            spec: Safety warning specification with danger_type and target_object
+
+        Returns:
+            dict: Overlay track info with file paths
+        """
+        overlay_id = spec['overlay_id']
+        start_frame = spec['start_frame']
+        end_frame = spec['end_frame']
+        danger_type = spec.get('danger_type', 'caution')  # caution, sharp, hot, electrical
+        target_object = spec.get('target_object', None)
+        target_class = spec.get('target_class', None)
+        warning_text = spec.get('warning_text', 'CAUTION')
+        position = spec.get('position', 'auto')  # auto, top, bottom, left, right
+
+        logger.debug(f"Generating safety warning: '{warning_text}' for '{target_object}' frames {start_frame}-{end_frame}")
+
+        if not self.detections:
+            logger.warning(f"No detections available for safety warning '{overlay_id}' - using static position")
+            target_object = None
+
+        # Danger type colors and icons
+        danger_config = {
+            'caution': {'color': (255, 193, 7), 'symbol': '⚠'},      # Amber
+            'sharp': {'color': (244, 67, 54), 'symbol': '⚠'},        # Red
+            'hot': {'color': (255, 87, 34), 'symbol': '🔥'},         # Deep Orange
+            'electrical': {'color': (255, 235, 59), 'symbol': '⚡'}, # Yellow
+            'chemical': {'color': (156, 39, 176), 'symbol': '☠'},   # Purple
+        }
+
+        config = danger_config.get(danger_type, danger_config['caution'])
+        color = config['color']
+        symbol = config['symbol']
+
+        # Create overlay directory
+        overlay_dir = self.output_dir / overlay_id
+        overlay_dir.mkdir(exist_ok=True)
+
+        frame_files = []
+        tracked_count = 0
+
+        for frame_num in range(start_frame, end_frame + 1):
+            # Create blank transparent image
+            img = np.zeros((self.video_height, self.video_width, 4), dtype=np.uint8)
+
+            # Find warning position
+            if target_object and self.detections:
+                obj_info = self._find_object_bbox_in_frame(
+                    frame_num, target_object, target_class
+                )
+
+                if obj_info:
+                    bbox, class_name, conf = obj_info
+                    x1, y1, x2, y2 = [int(v) for v in bbox]
+
+                    # Position warning based on specification
+                    if position == 'auto':
+                        # Place above and to the right of object
+                        warning_x = min(x2 + 20, self.video_width - 250)
+                        warning_y = max(y1 - 80, 80)
+                    elif position == 'top':
+                        warning_x = (x1 + x2) // 2 - 100
+                        warning_y = max(y1 - 80, 80)
+                    elif position == 'bottom':
+                        warning_x = (x1 + x2) // 2 - 100
+                        warning_y = min(y2 + 20, self.video_height - 80)
+                    elif position == 'left':
+                        warning_x = max(x1 - 220, 20)
+                        warning_y = (y1 + y2) // 2 - 30
+                    elif position == 'right':
+                        warning_x = min(x2 + 20, self.video_width - 250)
+                        warning_y = (y1 + y2) // 2 - 30
+                    else:
+                        warning_x = min(x2 + 20, self.video_width - 250)
+                        warning_y = max(y1 - 80, 80)
+
+                    tracked_count += 1
+                else:
+                    # Object not detected, use default position
+                    warning_x = self.video_width - 250
+                    warning_y = 80
+            else:
+                # No tracking, use static position
+                warning_x = self.video_width - 250
+                warning_y = 80
+
+            # Calculate pulse animation
+            progress = (frame_num - start_frame) / max(1, (end_frame - start_frame))
+            pulse_factor = 0.7 + 0.3 * abs(np.sin(progress * 6 * np.pi))  # Faster pulse
+            curr_alpha = int(255 * pulse_factor)
+
+            # Draw warning background (rounded rectangle)
+            padding = 15
+            text_width = 180
+            text_height = 50
+
+            # Background with alpha
+            overlay = img.copy()
+            cv2.rectangle(
+                overlay,
+                (warning_x, warning_y),
+                (warning_x + text_width, warning_y + text_height),
+                (*color, 220),
+                -1
+            )
+            # Add rounded corners effect with circles
+            corner_radius = 10
+            cv2.circle(overlay, (warning_x + corner_radius, warning_y + corner_radius), corner_radius, (*color, 220), -1)
+            cv2.circle(overlay, (warning_x + text_width - corner_radius, warning_y + corner_radius), corner_radius, (*color, 220), -1)
+            cv2.circle(overlay, (warning_x + corner_radius, warning_y + text_height - corner_radius), corner_radius, (*color, 220), -1)
+            cv2.circle(overlay, (warning_x + text_width - corner_radius, warning_y + text_height - corner_radius), corner_radius, (*color, 220), -1)
+
+            # Blend with alpha
+            img = cv2.addWeighted(overlay, pulse_factor, img, 1 - pulse_factor, 0)
+
+            # Draw border
+            cv2.rectangle(
+                img,
+                (warning_x, warning_y),
+                (warning_x + text_width, warning_y + text_height),
+                (255, 255, 255, curr_alpha),
+                3
+            )
+
+            # Draw warning symbol
+            symbol_font = cv2.FONT_HERSHEY_SIMPLEX
+            symbol_scale = 1.2
+            symbol_thickness = 2
+            (sym_w, sym_h), _ = cv2.getTextSize(symbol, symbol_font, symbol_scale, symbol_thickness)
+            cv2.putText(
+                img,
+                symbol,
+                (warning_x + 15, warning_y + 35),
+                symbol_font,
+                symbol_scale,
+                (255, 255, 255, curr_alpha),
+                symbol_thickness
+            )
+
+            # Draw warning text
+            text_font = cv2.FONT_HERSHEY_SIMPLEX
+            text_scale = 0.6
+            text_thickness = 2
+            cv2.putText(
+                img,
+                warning_text,
+                (warning_x + 50, warning_y + 35),
+                text_font,
+                text_scale,
+                (255, 255, 255, curr_alpha),
+                text_thickness
+            )
+
+            # Save frame
+            filename = f"{overlay_id}_frame_{frame_num:06d}.png"
+            filepath = overlay_dir / filename
+            img_pil = Image.fromarray(img)
+            img_pil.save(filepath)
+            frame_files.append(str(filepath))
+
+        if tracked_count > 0:
+            logger.success(
+                f"Safety warning tracked '{target_object}' in {tracked_count}/{end_frame - start_frame + 1} frames"
+            )
+        else:
+            logger.info(
+                f"Safety warning using static position (no tracking)"
+            )
+
+        return {
+            "type": "safety_warning",
+            "start_frame": start_frame,
+            "end_frame": end_frame,
+            "files": frame_files,
+            "directory": str(overlay_dir),
+            "tracked": tracked_count > 0,
+            "target_object": target_object,
+            "danger_type": danger_type,
+            "frames_tracked": tracked_count
+        }
+
+    def _generate_progress_bar(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generate enhanced progress bar overlay with visual feedback.
+
+        Args:
+            spec: Progress bar specification with position and style
+
+        Returns:
+            dict: Overlay track info with file paths
+        """
+        overlay_id = spec['overlay_id']
+        start_frame = spec['start_frame']
+        end_frame = spec['end_frame']
+        position = spec.get('position', 'bottom')  # top, bottom
+        style = spec.get('style', 'modern')  # modern, minimal, gradient
+        show_time = spec.get('show_time', True)
+        show_percentage = spec.get('show_percentage', True)
+        color = spec.get('color', '#4CAF50')  # Green by default
+        height = spec.get('height', 8)
+
+        logger.debug(f"Generating progress bar: style='{style}' position='{position}' frames {start_frame}-{end_frame}")
+
+        # Convert hex color to RGB
+        color_rgb = tuple(int(color.lstrip('#')[i:i+2], 16) for i in (0, 2, 4))
+
+        # Create overlay directory
+        overlay_dir = self.output_dir / overlay_id
+        overlay_dir.mkdir(exist_ok=True)
+
+        frame_files = []
+        total_frames = end_frame - start_frame + 1
+
+        for frame_num in range(start_frame, end_frame + 1):
+            # Create blank transparent image
+            img = np.zeros((self.video_height, self.video_width, 4), dtype=np.uint8)
+
+            # Calculate progress
+            progress = (frame_num - start_frame) / max(1, total_frames - 1)
+
+            # Position settings
+            if position == 'bottom':
+                bar_y = self.video_height - 60
+                text_y = bar_y - 10
+            else:  # top
+                bar_y = 60
+                text_y = bar_y + height + 25
+
+            # Bar dimensions
+            bar_width = self.video_width - 100
+            bar_x = 50
+            filled_width = int(bar_width * progress)
+
+            if style == 'modern':
+                # Background bar (semi-transparent gray)
+                cv2.rectangle(
+                    img,
+                    (bar_x, bar_y),
+                    (bar_x + bar_width, bar_y + height),
+                    (100, 100, 100, 150),
+                    -1
+                )
+
+                # Progress fill with gradient effect
+                for i in range(filled_width):
+                    gradient_factor = 0.7 + 0.3 * (i / max(1, filled_width))
+                    fill_color = tuple(int(c * gradient_factor) for c in color_rgb) + (255,)
+                    cv2.line(
+                        img,
+                        (bar_x + i, bar_y),
+                        (bar_x + i, bar_y + height),
+                        fill_color,
+                        1
+                    )
+
+                # Progress indicator circle (playhead)
+                if filled_width > 0:
+                    circle_x = bar_x + filled_width
+                    circle_y = bar_y + height // 2
+                    # Outer glow
+                    cv2.circle(img, (circle_x, circle_y), 12, (*color_rgb, 100), -1)
+                    # Main circle
+                    cv2.circle(img, (circle_x, circle_y), 8, (*color_rgb, 255), -1)
+                    # Inner highlight
+                    cv2.circle(img, (circle_x, circle_y), 4, (255, 255, 255, 200), -1)
+
+            elif style == 'minimal':
+                # Simple thin bar
+                cv2.rectangle(
+                    img,
+                    (bar_x, bar_y),
+                    (bar_x + filled_width, bar_y + height),
+                    (*color_rgb, 220),
+                    -1
+                )
+
+            elif style == 'gradient':
+                # Rainbow gradient progress
+                for i in range(filled_width):
+                    hue = int(180 * (i / max(1, bar_width)))  # Red to Blue
+                    color_grad = cv2.cvtColor(
+                        np.uint8([[[hue, 255, 255]]]),
+                        cv2.COLOR_HSV2RGB
+                    )[0][0]
+                    cv2.line(
+                        img,
+                        (bar_x + i, bar_y),
+                        (bar_x + i, bar_y + height),
+                        (*color_grad.tolist(), 255),
+                        1
+                    )
+
+            # Add text overlays
+            font = cv2.FONT_HERSHEY_SIMPLEX
+            font_scale = 0.5
+            font_thickness = 2
+
+            if show_percentage:
+                pct_text = f"{int(progress * 100)}%"
+                (text_w, text_h), _ = cv2.getTextSize(pct_text, font, font_scale, font_thickness)
+                text_x = bar_x + bar_width + 15
+                # Text shadow
+                cv2.putText(
+                    img,
+                    pct_text,
+                    (text_x + 1, bar_y + height // 2 + text_h // 2 + 1),
+                    font,
+                    font_scale,
+                    (0, 0, 0, 180),
+                    font_thickness
+                )
+                # Main text
+                cv2.putText(
+                    img,
+                    pct_text,
+                    (text_x, bar_y + height // 2 + text_h // 2),
+                    font,
+                    font_scale,
+                    (255, 255, 255, 255),
+                    font_thickness
+                )
+
+            if show_time:
+                # Calculate time
+                current_time = (frame_num - start_frame) / self.video_fps
+                total_time = total_frames / self.video_fps
+                time_text = f"{int(current_time)}s / {int(total_time)}s"
+                (text_w, text_h), _ = cv2.getTextSize(time_text, font, font_scale, font_thickness)
+                time_x = bar_x
+                time_y = text_y if position == 'bottom' else text_y
+                # Text shadow
+                cv2.putText(
+                    img,
+                    time_text,
+                    (time_x + 1, time_y + 1),
+                    font,
+                    font_scale,
+                    (0, 0, 0, 180),
+                    font_thickness
+                )
+                # Main text
+                cv2.putText(
+                    img,
+                    time_text,
+                    (time_x, time_y),
+                    font,
+                    font_scale,
+                    (255, 255, 255, 255),
+                    font_thickness
+                )
+
+            # Save frame
+            filename = f"{overlay_id}_frame_{frame_num:06d}.png"
+            filepath = overlay_dir / filename
+            img_pil = Image.fromarray(img)
+            img_pil.save(filepath)
+            frame_files.append(str(filepath))
+
+        logger.success(f"Progress bar generated: {total_frames} frames, {style} style")
+
+        return {
+            "type": "progress_bar",
+            "start_frame": start_frame,
+            "end_frame": end_frame,
+            "files": frame_files,
+            "directory": str(overlay_dir),
+            "style": style,
+            "position": position
+        }
+
+    def _generate_next_step_hint(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generate next-step hint overlay (NEXTGEN predictive feature).
+
+        Args:
+            spec: Next-step hint specification with message and timing
+
+        Returns:
+            dict: Overlay track info with file paths
+        """
+        overlay_id = spec['overlay_id']
+        start_frame = spec['start_frame']
+        end_frame = spec['end_frame']
+        message = spec.get('message', 'Next: Upcoming action')
+        duration = end_frame - start_frame
+
+        logger.debug(f"Generating next-step hint: '{message}' frames {start_frame}-{end_frame}")
+
+        # Generate animated hint sequence with fade-in/out
+        hint_frames = self.next_step_gen.generate_hint_sequence(
+            message=message,
+            duration_frames=duration,
+            image_size=(self.video_width, self.video_height),
+            fade_in_frames=10,
+            fade_out_frames=10
+        )
+
+        # Save frames
+        overlay_dir = self.output_dir / overlay_id
+        overlay_dir.mkdir(exist_ok=True)
+
+        frame_files = []
+        for i, frame in enumerate(hint_frames):
+            frame_num = start_frame + i
+            filename = f"{overlay_id}_frame_{frame_num:06d}.png"
+            filepath = overlay_dir / filename
+
+            img = Image.fromarray(frame)
+            img.save(filepath)
+            frame_files.append(str(filepath))
+
+        logger.success(f"Next-step hint generated: {len(frame_files)} frames")
+
+        return {
+            "type": "next_step_hint",
+            "start_frame": start_frame,
+            "end_frame": end_frame,
+            "files": frame_files,
+            "directory": str(overlay_dir),
+            "message": message
+        }
+
+    def _generate_preemptive_warning(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generate pre-emptive warning overlay (NEXTGEN predictive feature).
+
+        Args:
+            spec: Pre-emptive warning specification with hazard type, severity, and countdown
+
+        Returns:
+            dict: Overlay track info with file paths
+        """
+        overlay_id = spec['overlay_id']
+        start_frame = spec['start_frame']
+        end_frame = spec['end_frame']
+        hazard_type = spec.get('hazard_type', 'other')
+        message = spec.get('message', 'Warning')
+        severity = spec.get('severity', 'moderate')
+        countdown_from = spec.get('countdown_from', 3.0)
+        duration = end_frame - start_frame
+
+        logger.debug(
+            f"Generating pre-emptive warning: {hazard_type} ({severity}), "
+            f"'{message}' frames {start_frame}-{end_frame}"
+        )
+
+        # Generate animated warning sequence with pulsing and countdown
+        warning_frames = self.warning_gen.generate_warning_sequence(
+            hazard_type=hazard_type,
+            message=message,
+            severity=severity,
+            duration_frames=duration,
+            countdown_from=countdown_from,
+            image_size=(self.video_width, self.video_height)
+        )
+
+        # Save frames
+        overlay_dir = self.output_dir / overlay_id
+        overlay_dir.mkdir(exist_ok=True)
+
+        frame_files = []
+        for i, frame in enumerate(warning_frames):
+            frame_num = start_frame + i
+            filename = f"{overlay_id}_frame_{frame_num:06d}.png"
+            filepath = overlay_dir / filename
+
+            img = Image.fromarray(frame)
+            img.save(filepath)
+            frame_files.append(str(filepath))
+
+        logger.success(f"Pre-emptive warning generated: {len(frame_files)} frames, {hazard_type} hazard")
+
+        return {
+            "type": "preemptive_warning",
+            "start_frame": start_frame,
+            "end_frame": end_frame,
+            "files": frame_files,
+            "directory": str(overlay_dir),
+            "hazard_type": hazard_type,
+            "severity": severity,
+            "message": message
+        }
+
+    def _generate_skill_indicator(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generate skill level indicator badge overlay (NEXTGEN adaptive feature).
+
+        Args:
+            spec: Skill indicator specification with difficulty level
+
+        Returns:
+            dict: Overlay track info with file paths
+        """
+        overlay_id = spec['overlay_id']
+        start_frame = spec['start_frame']
+        end_frame = spec['end_frame']
+        difficulty_level = spec.get('difficulty_level', 'intermediate')
+
+        logger.debug(f"Generating skill indicator: {difficulty_level}, frames {start_frame}-{end_frame}")
+
+        # Generate skill badge (static for entire duration)
+        badge_img = self.skill_indicator_gen.generate_skill_badge(
+            difficulty_level=difficulty_level,
+            image_size=(self.video_width, self.video_height),
+            fade_alpha=1.0
+        )
+
+        # Save badge for all frames
+        overlay_dir = self.output_dir / overlay_id
+        overlay_dir.mkdir(exist_ok=True)
+
+        frame_files = []
+        for frame_num in range(start_frame, end_frame + 1):
+            filename = f"{overlay_id}_frame_{frame_num:06d}.png"
+            filepath = overlay_dir / filename
+
+            img = Image.fromarray(badge_img)
+            img.save(filepath)
+            frame_files.append(str(filepath))
+
+        logger.success(f"Skill indicator generated: {len(frame_files)} frames, {difficulty_level} level")
+
+        return {
+            "type": "skill_indicator",
+            "start_frame": start_frame,
+            "end_frame": end_frame,
+            "files": frame_files,
+            "directory": str(overlay_dir),
+            "difficulty_level": difficulty_level
+        }
+
+    def _generate_technique_highlight(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Generate technique highlight (pro tip) overlay (NEXTGEN adaptive feature).
+
+        Args:
+            spec: Technique highlight specification with tip text and skill level
+
+        Returns:
+            dict: Overlay track info with file paths
+        """
+        overlay_id = spec['overlay_id']
+        start_frame = spec['start_frame']
+        end_frame = spec['end_frame']
+        tip_text = spec.get('tip_text', 'Pro Tip: Advanced technique')
+        skill_level = spec.get('skill_level', 'intermediate')
+        duration = end_frame - start_frame
+
+        logger.debug(
+            f"Generating technique highlight: '{tip_text}', "
+            f"skill_level={skill_level}, frames {start_frame}-{end_frame}"
+        )
+
+        # Generate animated technique highlight sequence
+        # Note: Auto-hides for beginner skill level
+        highlight_frames = self.technique_gen.generate_highlight_sequence(
+            tip_text=tip_text,
+            duration_frames=duration,
+            image_size=(self.video_width, self.video_height),
+            fade_in_frames=10,
+            fade_out_frames=10,
+            skill_level=skill_level
+        )
+
+        # Save frames
+        overlay_dir = self.output_dir / overlay_id
+        overlay_dir.mkdir(exist_ok=True)
+
+        frame_files = []
+        for i, frame in enumerate(highlight_frames):
+            frame_num = start_frame + i
+            filename = f"{overlay_id}_frame_{frame_num:06d}.png"
+            filepath = overlay_dir / filename
+
+            img = Image.fromarray(frame)
+            img.save(filepath)
+            frame_files.append(str(filepath))
+
+        if skill_level == "beginner":
+            logger.info(f"Technique highlight hidden for beginner level: {len(frame_files)} transparent frames")
+        else:
+            logger.success(f"Technique highlight generated: {len(frame_files)} frames, {skill_level} level")
+
+        return {
+            "type": "technique_highlight",
+            "start_frame": start_frame,
+            "end_frame": end_frame,
+            "files": frame_files,
+            "directory": str(overlay_dir),
+            "tip_text": tip_text,
+            "skill_level": skill_level,
+            "visible": skill_level != "beginner"
         }
 
 

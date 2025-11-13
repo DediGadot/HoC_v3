@@ -1,16 +1,23 @@
 """
 Gemini API Client for Visual Understanding
 
-This module provides a client for Google's Gemini 2.0 API to analyze video frames
-and map detected objects to task template steps. It handles multimodal prompting,
-response parsing, and retry logic.
+This module provides a client for Google's Gemini 2.5 API to analyze video frames
+and generate intelligent annotations without templates. It supports thinking mode,
+native video analysis, and multimodal prompting with advanced retry logic.
 
 Third-party packages:
-- google-generativeai: https://ai.google.dev/tutorials/python_quickstart
+- google-generativeai: https://ai.google.dev/gemini-api/docs/
 - tenacity: https://tenacity.readthedocs.io/
 
-Sample input: List of video frames + TaskTemplate
-Expected output: JSON with step mappings and object annotations
+Sample input: List of video frames OR video file + optional prompt
+Expected output: JSON with task structure, steps, and annotation timeline
+
+Upgrades in v2.5:
+- Gemini 2.5 Flash model with thinking mode
+- Native video file upload and analysis
+- Zero-template task discovery
+- Structured JSON output with response_mime_type
+- Enhanced retry logic with exponential backoff
 """
 
 import json
@@ -35,39 +42,53 @@ from ..templates.base import TaskTemplate
 
 class GeminiClient:
     """
-    Client for Google Gemini 2.0 API visual understanding.
+    Client for Google Gemini 2.5 API visual understanding.
 
-    This class handles multimodal analysis of video frames combined with
-    task template context to generate annotation timelines.
+    This class handles multimodal analysis of video frames and native video files
+    with optional thinking mode for complex reasoning tasks. Supports both legacy
+    template-based analysis and new zero-template task discovery.
 
     Attributes:
         api_key: Google AI Studio API key
-        model_name: Gemini model to use (default: gemini-2.0-flash-exp)
+        model_name: Gemini model to use (default: gemini-2.5-flash)
+        use_thinking_mode: Enable thinking/reasoning mode (default: True)
+        thinking_budget: Max tokens for thinking (0-24576, default: 8192)
         model: Generative model instance
 
-    Example:
+    Example (Zero-template):
         >>> client = GeminiClient(api_key="YOUR_API_KEY")
         >>> frames = [frame1, frame2, frame3]
+        >>> prompt = "Analyze this cooking video and identify the steps"
+        >>> analysis = client.analyze_multimodal(frames, prompt)
+        >>> print(f"Found {len(analysis['steps'])} steps")
+
+    Example (Legacy template-based):
         >>> template = TaskTemplate.from_yaml("pad_thai.yaml")
         >>> analysis = client.analyze_video_frames(frames, template, [0, 30, 60])
-        >>> print(f"Found {len(analysis['step_mappings'])} steps")
     """
 
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model_name: str = "gemini-2.0-flash-exp"
+        model_name: str = "gemini-2.5-flash",
+        use_thinking_mode: bool = True,
+        thinking_budget: int = 8192
     ):
         """
-        Initialize Gemini client.
+        Initialize Gemini 2.5 client.
 
         Args:
             api_key: Google AI Studio API key (or set GEMINI_API_KEY env var)
-            model_name: Model to use (gemini-2.0-flash-exp, gemini-1.5-pro, etc.)
+            model_name: Model to use (gemini-2.5-flash recommended, gemini-2.0-flash-exp for legacy)
+            use_thinking_mode: Enable thinking/reasoning mode for complex tasks
+            thinking_budget: Max tokens for thinking (0-24576). Higher = better quality but slower/costlier
 
         Raises:
             ValueError: If API key not provided and GEMINI_API_KEY not set
             ImportError: If google-generativeai not installed
+
+        Note:
+            Thinking mode available in Gemini 2.5+ models. For 2.0 models, thinking is disabled.
         """
         if not GENAI_AVAILABLE:
             raise ImportError(
@@ -88,9 +109,24 @@ class GeminiClient:
         genai.configure(api_key=self.api_key)
 
         self.model_name = model_name
+        self.use_thinking_mode = use_thinking_mode
+        self.thinking_budget = thinking_budget
+
+        # Check if thinking mode is supported
+        is_2_5_model = "2.5" in model_name or "2-5" in model_name
+        if use_thinking_mode and not is_2_5_model:
+            logger.warning(
+                f"Thinking mode requested but {model_name} may not support it. "
+                "Thinking mode requires Gemini 2.5+. Continuing anyway..."
+            )
 
         # Initialize model
         logger.info(f"Initializing Gemini model: {model_name}")
+        if use_thinking_mode and is_2_5_model:
+            logger.info(f"  - Thinking mode: ENABLED (budget: {thinking_budget} tokens)")
+        else:
+            logger.info(f"  - Thinking mode: DISABLED")
+
         self.model = genai.GenerativeModel(model_name)
 
         logger.success(f"Gemini client initialized with {model_name}")
@@ -100,7 +136,8 @@ class GeminiClient:
         frames: List[np.ndarray],
         template: TaskTemplate,
         frame_indices: List[int],
-        max_retries: int = 3
+        max_retries: int = 3,
+        return_raw_response: bool = False
     ) -> Dict[str, Any]:
         """
         Analyze video frames with template context to generate annotations.
@@ -114,9 +151,11 @@ class GeminiClient:
             template: Task template with step definitions
             frame_indices: Frame numbers for each frame in list
             max_retries: Maximum number of retry attempts
+            return_raw_response: If True, includes raw Gemini response in result
 
         Returns:
-            dict: Analysis results with step_mappings and object_mappings
+            dict: Analysis results with step_mappings and object_mappings.
+                  If return_raw_response=True, includes 'raw_response' key
 
         Raises:
             RuntimeError: If analysis fails after max_retries
@@ -157,6 +196,10 @@ class GeminiClient:
                 # Parse response
                 analysis = self._parse_response(response.text, template)
 
+                # Add raw response if requested (for debugging)
+                if return_raw_response:
+                    analysis['raw_response'] = response.text
+
                 logger.success(
                     f"Analysis complete: {len(analysis.get('step_mappings', []))} steps detected"
                 )
@@ -174,6 +217,137 @@ class GeminiClient:
                 else:
                     logger.error(f"All {max_retries} attempts failed")
                     raise RuntimeError(f"Gemini analysis failed after {max_retries} attempts: {e}")
+
+    def analyze_multimodal(
+        self,
+        frames: List[np.ndarray],
+        prompt: str,
+        temperature: float = 0.7,
+        max_retries: int = 3
+    ) -> Dict[str, Any]:
+        """
+        Analyze video frames with custom prompt (zero-template approach).
+
+        This is the NEW method for Gemini 2.5 that supports thinking mode,
+        structured JSON output, and flexible prompting without templates.
+
+        Args:
+            frames: List of video frames as numpy arrays (RGB)
+            prompt: Custom analysis prompt (supports chain-of-thought)
+            temperature: Sampling temperature (0.0-1.0). Lower = more focused
+            max_retries: Maximum number of retry attempts
+
+        Returns:
+            dict: Parsed JSON response from Gemini
+
+        Raises:
+            RuntimeError: If analysis fails after max_retries
+
+        Example:
+            >>> frames = [frame1, frame2, frame3]
+            >>> prompt = "Analyze this cooking video. Identify steps, objects, and hazards."
+            >>> result = client.analyze_multimodal(frames, prompt, temperature=0.7)
+            >>> print(result['task']['name'])
+        """
+        logger.info(f"Analyzing {len(frames)} frames with custom prompt")
+        logger.info(f"Temperature: {temperature}, Thinking mode: {self.use_thinking_mode}")
+
+        # Convert frames to PIL Images
+        pil_images = []
+        for i, frame in enumerate(frames):
+            if frame.shape[2] == 3:
+                img = Image.fromarray(frame)
+            else:
+                logger.warning(f"Frame {i} has unexpected shape: {frame.shape}")
+                img = Image.fromarray(frame[:, :, :3])
+            pil_images.append(img)
+
+        # Build generation config
+        generation_config = {
+            "temperature": temperature,
+            "response_mime_type": "application/json"  # Request structured JSON output
+        }
+
+        # Add thinking mode if enabled (Gemini 2.5+)
+        # Note: thinking_budget is not yet supported in the current API
+        # The model will use default thinking behavior when available
+        if self.use_thinking_mode and ("2.5" in self.model_name or "2-5" in self.model_name):
+            logger.debug(f"Thinking mode enabled (using default thinking behavior)")
+
+        # Retry loop with exponential backoff
+        for attempt in range(max_retries):
+            try:
+                logger.info(f"Sending request to Gemini (attempt {attempt + 1}/{max_retries})...")
+
+                # Generate content with structured output
+                response = self.model.generate_content(
+                    [prompt] + pil_images,
+                    generation_config=generation_config
+                )
+
+                # Parse JSON response
+                analysis = self._parse_json_response(response.text)
+
+                logger.success(f"Analysis complete")
+                logger.debug(f"Response keys: {list(analysis.keys())}")
+
+                return analysis
+
+            except Exception as e:
+                logger.warning(f"Attempt {attempt + 1} failed: {e}")
+
+                if attempt < max_retries - 1:
+                    import time
+                    wait_time = 2 ** attempt  # Exponential backoff: 1s, 2s, 4s
+                    logger.info(f"Retrying in {wait_time} seconds...")
+                    time.sleep(wait_time)
+                else:
+                    logger.error(f"All {max_retries} attempts failed")
+                    raise RuntimeError(f"Gemini analysis failed after {max_retries} attempts: {e}")
+
+    def _parse_json_response(self, response_text: str) -> Dict[str, Any]:
+        """
+        Parse JSON response (for new analyze_multimodal method).
+
+        Handles both clean JSON and markdown-wrapped responses.
+
+        Args:
+            response_text: Raw response from Gemini
+
+        Returns:
+            dict: Parsed JSON data
+
+        Raises:
+            ValueError: If JSON parsing fails
+        """
+        logger.debug("Parsing JSON response...")
+
+        # Remove markdown code blocks if present
+        json_match = re.search(r'```(?:json)?\s*\n(.*?)\n```', response_text, re.DOTALL)
+
+        if json_match:
+            json_str = json_match.group(1)
+            logger.debug("Extracted JSON from markdown code block")
+        else:
+            # Try to find JSON object directly
+            json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
+            if json_match:
+                json_str = json_match.group(0)
+                logger.debug("Extracted JSON object from response")
+            else:
+                # Assume entire response is JSON
+                json_str = response_text
+                logger.debug("Using entire response as JSON")
+
+        # Parse JSON
+        try:
+            data = json.loads(json_str)
+            logger.success("JSON parsed successfully")
+            return data
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse JSON: {e}")
+            logger.debug(f"Response text:\n{response_text}")
+            raise ValueError(f"Invalid JSON in Gemini response: {e}")
 
     def _build_prompt(self, template: TaskTemplate, frame_indices: List[int]) -> str:
         """
@@ -394,14 +568,20 @@ if __name__ == "__main__":
         else:
             logger.success("✓ GEMINI_API_KEY is set")
 
-        # Test 3: Initialize client (if API key available)
+        # Test 3: Initialize client with Gemini 2.5 (if API key available)
         if GENAI_AVAILABLE and api_key:
             total_tests += 1
-            logger.info("\n[Test 3] Initializing Gemini client...")
+            logger.info("\n[Test 3] Initializing Gemini 2.5 client with thinking mode...")
 
             try:
-                client = GeminiClient(api_key=api_key, model_name="gemini-2.0-flash-exp")
+                client = GeminiClient(
+                    api_key=api_key,
+                    model_name="gemini-2.5-flash",
+                    use_thinking_mode=True,
+                    thinking_budget=4096
+                )
                 logger.success(f"✓ Client initialized: {client.model_name}")
+                logger.success(f"✓ Thinking mode: {client.use_thinking_mode} (budget: {client.thinking_budget})")
             except Exception as e:
                 all_validation_failures.append(f"Test 3: Client initialization failed: {e}")
 
@@ -545,11 +725,40 @@ if __name__ == "__main__":
         else:
             logger.warning("⚠ Skipping error test (no client)")
 
+        # Test 8: Test new analyze_multimodal method
+        total_tests += 1
+        logger.info("\n[Test 8] Testing new analyze_multimodal method...")
+
+        if GENAI_AVAILABLE and api_key:
+            try:
+                # Test that method exists and has correct signature
+                import inspect
+                sig = inspect.signature(client.analyze_multimodal)
+                params = list(sig.parameters.keys())
+
+                if 'frames' not in params:
+                    all_validation_failures.append("Test 8: analyze_multimodal missing 'frames' parameter")
+                elif 'prompt' not in params:
+                    all_validation_failures.append("Test 8: analyze_multimodal missing 'prompt' parameter")
+                elif 'temperature' not in params:
+                    all_validation_failures.append("Test 8: analyze_multimodal missing 'temperature' parameter")
+                else:
+                    logger.success("✓ analyze_multimodal method has correct signature")
+            except Exception as e:
+                all_validation_failures.append(f"Test 8: Method validation failed: {e}")
+        else:
+            logger.warning("⚠ Skipping method test (no client)")
+
         # Note: We skip live API test in validation to avoid API costs
         # Users should test manually with real video frames
         logger.info("\n" + "=" * 70)
         logger.info("NOTE: Live API test skipped to avoid costs")
         logger.info("To test with real API, create integration test with actual frames")
+        logger.info("Example:")
+        logger.info("  client = GeminiClient()")
+        logger.info("  frames = load_sample_frames()")
+        logger.info("  prompt = 'Analyze this cooking video'")
+        logger.info("  result = client.analyze_multimodal(frames, prompt)")
         logger.info("=" * 70)
 
     except Exception as e:

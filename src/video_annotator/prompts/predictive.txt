@@ -1,0 +1,300 @@
+You are adding predictive intelligence to finalize the video analysis. Your refined analysis from Pass 2 is good - now make it GREAT by adding forward-looking insights and adaptive features.
+
+═══════════════════════════════════════════════════════════════════
+
+REFINED ANALYSIS FROM PASS 2:
+
+{refined_json}
+
+═══════════════════════════════════════════════════════════════════
+
+YOUR MISSION:
+Enhance the analysis with predictive features that help viewers prepare for what's coming and adapt to their skill level.
+
+═══════════════════════════════════════════════════════════════════
+
+TASK 1: ADD NEXT-STEP HINTS 🔮
+
+For each step, predict what happens NEXT and create helpful hints:
+
+**Analysis Process**:
+• Look at the end of each step
+• What action is being set up for the next step?
+• What should viewers prepare or expect?
+• When should the hint appear? (typically 2-3 seconds before next step starts)
+
+**Hint Creation Guidelines**:
+• Make hints specific: "Next: Flip the pancake" not "Next: Continue cooking"
+• Time hints to appear BEFORE the action (anticipatory, not reactive)
+• Keep hints concise (under 10 words)
+• Use action verbs: Flip, Pour, Mix, Cut, Remove, Add, Wait, Check
+
+**Example**:
+Step 3 ends at frame 450 (15 seconds)
+Step 4 starts at frame 480 (16 seconds)
+→ Show "Next: Add shrimp to hot oil" at frame 420 (2 seconds early)
+
+Think: What would help viewers mentally prepare for the next action?
+
+═══════════════════════════════════════════════════════════════════
+
+TASK 2: GENERATE PRE-EMPTIVE WARNINGS ⚠️
+
+Identify dangers BEFORE they happen, not during:
+
+**Warning Strategy**:
+• Scan each step for hazards identified in Pass 2
+• Determine WHEN the danger will occur (frame number)
+• Calculate when warning should appear (3 seconds before for high danger, 2 seconds for moderate)
+• Create clear, actionable warning text
+
+**Warning Types & Timing**:
+• ⚠️ HOT SURFACES: Warn 3 seconds before contact
+  - "⚠️ Hot pan ahead - 3s"
+  - Countdown: 3s → 2s → 1s → contact
+
+• 🔪 SHARP OBJECTS: Warn 2 seconds before use
+  - "⚠️ Sharp knife - 2s"
+  - Appears before hand reaches for knife
+
+• ⚡ ELECTRICAL HAZARDS: Warn 3 seconds before
+  - "⚠️ Electrical hazard - keep hands dry"
+
+• 🧪 CHEMICAL HAZARDS: Warn when approaching
+  - "⚠️ Corrosive material - use gloves"
+
+• ⬆️ HEIGHT/FALL RISKS: Warn before climbing
+  - "⚠️ Use stable ladder"
+
+**Warning Format**:
+{{
+  "type": "preemptive_warning",
+  "trigger_frame": (danger_frame - lead_time_frames),
+  "danger_frame": actual_danger_frame,
+  "hazard_type": "hot_surface|sharp|electrical|chemical|fall|heavy|other",
+  "message": "Clear, specific warning text",
+  "countdown": true_if_showing_countdown,
+  "severity": "critical|high|moderate|low",
+  "confidence": 0.XX
+}}
+
+Think: When would you want to be warned if YOU were doing this task?
+
+═══════════════════════════════════════════════════════════════════
+
+TASK 3: DETECT ERROR PATTERNS 🚫
+
+Identify common mistakes being set up:
+
+**Error Detection**:
+Look for visual cues that indicate potential mistakes:
+
+• **Rushing**: Actions happening too quickly for proper technique
+  - "Wait for oil to shimmer!"
+  - "Let mixture rest before folding"
+
+• **Skipping Steps**: Missing preparation actions
+  - "Don't forget to preheat oven"
+  - "Measure before mixing"
+
+• **Wrong Timing**: Incorrect sequence
+  - "Too early - wait for bubbles"
+  - "Too late - remove before burning"
+
+• **Improper Technique**: Visible form problems
+  - "Use gentle folding motion, not stirring"
+  - "Hold knife at 45-degree angle"
+
+**Prevention Format**:
+{{
+  "type": "error_prevention",
+  "trigger_frame": when_to_show,
+  "error_detected": "mistake_name",
+  "message": "Corrective instruction",
+  "style": "attention_grabbing",
+  "severity": "critical|moderate|minor",
+  "confidence": 0.XX
+}}
+
+Think: What mistakes do beginners commonly make that experts avoid?
+
+═══════════════════════════════════════════════════════════════════
+
+TASK 4: ADAPTIVE DIFFICULTY STRATEGY 🎯
+
+Analyze the video's overall characteristics and recommend annotation density:
+
+**Detection Signals**:
+
+**VIDEO PACE** (frames per action):
+• Slow (>5 seconds per action) = Beginner-focused
+• Moderate (2-5 seconds per action) = Intermediate
+• Fast (<2 seconds per action) = Advanced
+
+**STEP GRANULARITY**:
+• Many small steps (10-12) = Beginner tutorial
+• Medium steps (6-9) = Intermediate
+• Few broad steps (4-6) = Advanced overview
+
+**TOOL COMPLEXITY**:
+• Basic, common tools = Beginner
+• Mix of basic and specialized = Intermediate
+• Specialized, professional tools = Advanced
+
+**TECHNIQUE SOPHISTICATION**:
+• Simple, one-handed actions = Beginner
+• Coordinated movements = Intermediate
+• Complex, precision techniques = Advanced
+
+**Annotation Density Rules**:
+```
+BEGINNER:
+- 2-3 arrows per step
+- 4-6 callouts per minute
+- Show ALL safety warnings
+- No technique highlights (too advanced)
+- Detailed, verbose labels
+
+INTERMEDIATE:
+- 1-2 arrows per step
+- 2-3 callouts per minute
+- Show major safety warnings only
+- Add technique highlights
+- Moderate label detail
+
+ADVANCED:
+- 0-1 arrows per step (only for critical moments)
+- 1-2 callouts per minute
+- Show critical safety warnings only
+- Emphasize technique highlights
+- Minimal, concise labels
+```
+
+**Adaptive Strategy Format**:
+{{
+  "overall_level": "beginner|intermediate|advanced",
+  "overall_difficulty_score": X.X,
+  "step_difficulties": {{"1": 2, "2": 3, "3": 4}},
+  "annotation_strategy": {{
+    "density": "high|medium|low",
+    "arrows_per_step": X.X,
+    "callouts_per_minute": X.X,
+    "show_all_safety_warnings": true|false,
+    "show_technique_highlights": true|false,
+    "label_verbosity": "detailed|moderate|minimal"
+  }},
+  "reasoning": {{
+    "video_pace": "slow|moderate|fast",
+    "tool_complexity": "basic|intermediate|specialized",
+    "technique_level": "simple|moderate|complex",
+    "confidence": 0.XX
+  }}
+}}
+
+Think: Who is the primary audience for this video?
+
+═══════════════════════════════════════════════════════════════════
+
+TASK 5: ESTIMATE PROGRESS & TIMING ⏱️
+
+Add time predictions for each step:
+
+**Progress Indicators**:
+• Calculate percentage complete at each step boundary
+• Estimate remaining time based on observed pace
+• Identify natural checkpoints where viewers can pause
+
+**Format**:
+{{
+  "type": "progress_estimate",
+  "step_id": X,
+  "percentage_complete": XX%,
+  "time_elapsed": "X min Y sec",
+  "time_remaining": "~X minutes",
+  "can_pause_here": true|false,
+  "confidence": 0.XX
+}}
+
+═══════════════════════════════════════════════════════════════════
+
+OUTPUT FORMAT:
+
+Return the COMPLETE FINAL analysis as valid JSON:
+
+{{
+  "task": {{ ...SAME AS PASS 2... }},
+  "steps": [ ...SAME AS PASS 2... ],
+  "objects": [ ...SAME AS PASS 2... ],
+  "recommended_annotations": [ ...ENHANCED FROM PASS 2... ],
+
+  "predictive_overlays": [
+    {{
+      "type": "next_step_hint",
+      "trigger_frame": XXX,
+      "action_frame": XXX,
+      "message": "Next: Action description",
+      "style": "subtle_callout",
+      "duration_frames": 60,
+      "confidence": 0.XX
+    }},
+    {{
+      "type": "preemptive_warning",
+      "trigger_frame": XXX,
+      "danger_frame": XXX,
+      "hazard_type": "hot_surface",
+      "message": "⚠️ Hot pan - 3s",
+      "countdown": true,
+      "severity": "high",
+      "confidence": 0.XX
+    }},
+    {{
+      "type": "error_prevention",
+      "trigger_frame": XXX,
+      "error_detected": "oil_not_heated",
+      "message": "Wait for oil to shimmer!",
+      "severity": "moderate",
+      "confidence": 0.XX
+    }}
+  ],
+
+  "adaptive_strategy": {{
+    "overall_level": "beginner|intermediate|advanced",
+    "overall_difficulty_score": X.X,
+    "step_difficulties": {{}},
+    "annotation_strategy": {{}},
+    "reasoning": {{}}
+  }},
+
+  "progress_indicators": [
+    {{
+      "step_id": X,
+      "percentage_complete": XX%,
+      "time_elapsed": "X min Y sec",
+      "time_remaining": "~X minutes",
+      "can_pause_here": true|false
+    }}
+  ],
+
+  "overall_confidence": FINAL_CONFIDENCE,
+  "analysis_complete": true
+}}
+
+═══════════════════════════════════════════════════════════════════
+
+FINAL PRINCIPLES:
+
+✓ **Anticipate, Don't React**: Warnings/hints appear BEFORE events
+✓ **Be Specific**: "3 seconds" not "soon", "flip pancake" not "continue"
+✓ **Adapt to Audience**: Adjust detail level based on detected skill level
+✓ **Prioritize Safety**: Pre-emptive warnings can prevent injuries
+✓ **Maintain Quality**: Only add predictive features you're confident about
+
+✗ **Don't Over-Predict**: If you can't reliably predict, skip it
+✗ **Don't Contradict Pass 2**: Build on refined analysis, don't change it
+✗ **Don't Add Noise**: More annotations isn't always better
+
+═══════════════════════════════════════════════════════════════════
+
+This is your final pass. Make it comprehensive and excellent.
+
+Return ONLY the complete JSON object. No markdown code blocks.

@@ -1,0 +1,682 @@
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mLogging initialized: work/work/annotator.log[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mConsole level: INFO, File level: DEBUG[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mVideo Tutorial Annotator - Full Pipeline[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mInput video: /home/fiod/hands-on-coach/pad-thai_v3.mp4[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mTemplate: NEXTGEN (zero-template)[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mOutput: output.mp4[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mWork directory: work[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mNEXTGEN mode: ENABLED ✓ (3-pass refinement, Gemini 2.5)[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mDebug mode: ENABLED ✓[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m🔍 Debug mode: Creating detailed visualizations and reports[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mDebug visualizer initialized: work/debug[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m
+======================================================================[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mSTAGE 1: Scene Analysis[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mFound existing scenes.json - skipping Stage 1[0m
+[32m2025-11-13 09:42:39[0m | [32m[1mSUCCESS [0m | [32m[1m✅ Stage 1 complete: 3 scenes detected[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m
+======================================================================[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mSTAGE 2: Object Detection[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mFound existing detections.json - skipping Stage 2[0m
+[32m2025-11-13 09:42:39[0m | [32m[1mSUCCESS [0m | [32m[1m✅ Stage 2 complete: 576 frames processed[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1m🔍 Creating simple detection video...[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mCreating debug video from /home/fiod/hands-on-coach/pad-thai_v3.mp4[0m
+[32m2025-11-13 09:42:39[0m | [1mINFO    [0m | [1mProcessing 576 frames...[0m
+[32m2025-11-13 09:42:46[0m | [32m[1mSUCCESS [0m | [32m[1mDebug video created: work/debug/stage2_detections_simple.mp4[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m
+======================================================================[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mSTAGE 3: Visual Understanding (NEXTGEN - Gemini 2.5, 3-pass refinement)[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m🚀 Running NEXTGEN 3-pass analysis (Pass 1: Discovery, Pass 2: Critique, Pass 3: Predictive)[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mInitializing Gemini 2.5 client with thinking mode...[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mInitializing Gemini model: gemini-2.5-flash[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m  - Thinking mode: ENABLED (budget: 4096 tokens)[0m
+[32m2025-11-13 09:42:46[0m | [32m[1mSUCCESS [0m | [32m[1mGemini client initialized with gemini-2.5-flash[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mInitializing 3-pass iterative refinement orchestrator...[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mIterativeRefinementOrchestrator initialized[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m  Work directory: work[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m  Prompts loaded: discovery (6211 chars), critique (6272 chars), predictive (8837 chars)[0m
+[32m2025-11-13 09:42:46[0m | [32m[1mSUCCESS [0m | [32m[1mNext-Gen pipeline initialized[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m  Video: pad-thai_v3.mp4[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m  Work dir: work[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m  Model: gemini-2.5-flash (thinking mode)[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mStarting Next-Gen Visual Understanding Pipeline[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mStarting 3-Pass Iterative Refinement Pipeline[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m
+[PASS 1] DISCOVERY - Zero-template task understanding[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1m----------------------------------------------------------------------[0m
+[32m2025-11-13 09:42:46[0m | [1mINFO    [0m | [1mSampling frames at 5.0 fps from /home/fiod/hands-on-coach/pad-thai_v3.mp4[0m
+[32m2025-11-13 09:42:48[0m | [32m[1mSUCCESS [0m | [32m[1mSampled 144 frames (interval: 4)[0m
+[32m2025-11-13 09:42:48[0m | [1mINFO    [0m | [1mAnalyzing 144 frames with Gemini 2.5 thinking mode[0m
+[32m2025-11-13 09:42:48[0m | [1mINFO    [0m | [1mDiscovering task structure from 144 frames[0m
+[32m2025-11-13 09:42:48[0m | [1mINFO    [0m | [1mFrame range: 0 to 572[0m
+[32m2025-11-13 09:42:48[0m | [1mINFO    [0m | [1mCalling Gemini 2.5 for task discovery...[0m
+[32m2025-11-13 09:42:48[0m | [1mINFO    [0m | [1mAnalyzing 144 frames with custom prompt[0m
+[32m2025-11-13 09:42:48[0m | [1mINFO    [0m | [1mTemperature: 0.7, Thinking mode: True[0m
+[32m2025-11-13 09:42:49[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:45:22[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:45:22[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:45:22[0m | [32m[1mSUCCESS [0m | [32m[1mTask discovery response received[0m
+[32m2025-11-13 09:45:22[0m | [32m[1mSUCCESS [0m | [32m[1mTask discovered: Preparing a Mixed Vegetable Stir-fry (6 steps, confidence=0.95)[0m
+[32m2025-11-13 09:45:22[0m | [32m[1mSUCCESS [0m | [32m[1mPass 1 complete in 155.9s (cost: $0.019)[0m
+[32m2025-11-13 09:45:22[0m | [1mINFO    [0m | [1m  Task: Preparing a Mixed Vegetable Stir-fry[0m
+[32m2025-11-13 09:45:22[0m | [1mINFO    [0m | [1m  Steps: 6[0m
+[32m2025-11-13 09:45:22[0m | [1mINFO    [0m | [1m  Confidence: 0.95[0m
+[32m2025-11-13 09:45:22[0m | [1mINFO    [0m | [1m
+[PASS 2] SELF-CRITIQUE - Review and refinement[0m
+[32m2025-11-13 09:45:22[0m | [1mINFO    [0m | [1m----------------------------------------------------------------------[0m
+[32m2025-11-13 09:45:22[0m | [1mINFO    [0m | [1mSampling frames at 5.0 fps from /home/fiod/hands-on-coach/pad-thai_v3.mp4[0m
+[32m2025-11-13 09:45:25[0m | [32m[1mSUCCESS [0m | [32m[1mSampled 144 frames (interval: 4)[0m
+[32m2025-11-13 09:45:25[0m | [1mINFO    [0m | [1mReviewing Pass 1 output with self-critique...[0m
+[32m2025-11-13 09:45:25[0m | [1mINFO    [0m | [1mAnalyzing 144 frames with custom prompt[0m
+[32m2025-11-13 09:45:25[0m | [1mINFO    [0m | [1mTemperature: 0.3, Thinking mode: True[0m
+[32m2025-11-13 09:45:25[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:48:44[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:48:44[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:48:44[0m | [32m[1mSUCCESS [0m | [32m[1mPass 2 complete in 202.3s (cost: $0.014)[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1m  Improvements: 0[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1m  Confidence adjustments: 0[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1m
+[PASS 3] PREDICTIVE - Look-ahead analysis[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1m----------------------------------------------------------------------[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1mRunning temporal reasoning analysis...[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1mStarting Temporal Sequence Analysis[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1mVideo: /home/fiod/hands-on-coach/pad-thai_v3.mp4[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1mWindow size: 10, Overlap: 5[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1mSampling FPS: 10.0[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1m
+[Step 1] Sampling video frames...[0m
+[32m2025-11-13 09:48:44[0m | [1mINFO    [0m | [1mSample interval: 2 frames (24.0 fps → 10.0 fps)[0m
+[32m2025-11-13 09:48:46[0m | [32m[1mSUCCESS [0m | [32m[1mSampled 288 frames[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1m
+[Step 2] Creating sliding windows...[0m
+[32m2025-11-13 09:48:46[0m | [32m[1mSUCCESS [0m | [32m[1mCreated 56 windows[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1m  Window size: 10 frames[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1m  Overlap: 5 frames[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1m  Stride: 5 frames[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1m
+[Step 3] Analyzing temporal windows...[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1mAnalyzing temporal window 0 (frames 0-18)[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 0)...[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:48:46[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:48:47[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:49:06[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:49:06[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:49:06[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:49:06[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 0 analyzed: current=Chopping vegetables on a cutting board w..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:49:06[0m | [1mINFO    [0m | [1m  Window 0/56 complete[0m
+[32m2025-11-13 09:49:06[0m | [1mINFO    [0m | [1mAnalyzing temporal window 1 (frames 10-28)[0m
+[32m2025-11-13 09:49:06[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 1)...[0m
+[32m2025-11-13 09:49:06[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:49:06[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:49:06[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:49:53[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:49:53[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:49:53[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:49:53[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 1 analyzed: current=Chopping vegetables (bell peppers and on..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:49:53[0m | [1mINFO    [0m | [1m  Window 1/56 complete[0m
+[32m2025-11-13 09:49:53[0m | [1mINFO    [0m | [1mAnalyzing temporal window 2 (frames 20-38)[0m
+[32m2025-11-13 09:49:53[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 2)...[0m
+[32m2025-11-13 09:49:53[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:49:53[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:49:53[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:50:13[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:50:13[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:50:13[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:50:13[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 2 analyzed: current=Person on the right is actively chopping..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:50:13[0m | [1mINFO    [0m | [1m  Window 2/56 complete[0m
+[32m2025-11-13 09:50:13[0m | [1mINFO    [0m | [1mAnalyzing temporal window 3 (frames 30-48)[0m
+[32m2025-11-13 09:50:13[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 3)...[0m
+[32m2025-11-13 09:50:13[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:50:13[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:50:13[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:50:38[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:50:38[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:50:38[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:50:38[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 3 analyzed: current=Chopping vegetables (bell peppers, onion..., skill_level=3, warning_needed=True[0m
+[32m2025-11-13 09:50:38[0m | [1mINFO    [0m | [1m  Window 3/56 complete[0m
+[32m2025-11-13 09:50:38[0m | [1mINFO    [0m | [1mAnalyzing temporal window 4 (frames 40-58)[0m
+[32m2025-11-13 09:50:38[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 4)...[0m
+[32m2025-11-13 09:50:38[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:50:38[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:50:38[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:51:04[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:51:04[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:51:04[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:51:04[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 4 analyzed: current=Chopping a bell pepper on a cutting boar..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:51:04[0m | [1mINFO    [0m | [1m  Window 4/56 complete[0m
+[32m2025-11-13 09:51:04[0m | [1mINFO    [0m | [1mAnalyzing temporal window 5 (frames 50-68)[0m
+[32m2025-11-13 09:51:04[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 5)...[0m
+[32m2025-11-13 09:51:04[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:51:04[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:51:04[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:51:34[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:51:34[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:51:34[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:51:34[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 5 analyzed: current=Chopping vegetables with a knife on a cu..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:51:34[0m | [1mINFO    [0m | [1m  Window 5/56 complete[0m
+[32m2025-11-13 09:51:34[0m | [1mINFO    [0m | [1mAnalyzing temporal window 6 (frames 60-78)[0m
+[32m2025-11-13 09:51:34[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 6)...[0m
+[32m2025-11-13 09:51:34[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:51:34[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:51:34[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:52:01[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:52:01[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:52:01[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:52:01[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 6 analyzed: current=Chopping a green bell pepper with a knif..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:52:01[0m | [1mINFO    [0m | [1m  Window 6/56 complete[0m
+[32m2025-11-13 09:52:01[0m | [1mINFO    [0m | [1mAnalyzing temporal window 7 (frames 70-88)[0m
+[32m2025-11-13 09:52:01[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 7)...[0m
+[32m2025-11-13 09:52:01[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:52:01[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:52:01[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:52:39[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:52:39[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:52:39[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:52:39[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 7 analyzed: current=Chopping a vegetable on a cutting board...., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:52:39[0m | [1mINFO    [0m | [1m  Window 7/56 complete[0m
+[32m2025-11-13 09:52:39[0m | [1mINFO    [0m | [1mAnalyzing temporal window 8 (frames 80-98)[0m
+[32m2025-11-13 09:52:39[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 8)...[0m
+[32m2025-11-13 09:52:39[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:52:39[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:52:39[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:53:15[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:53:15[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:53:15[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:53:15[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 8 analyzed: current=Completing a vegetable chop and lifting ..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:53:15[0m | [1mINFO    [0m | [1m  Window 8/56 complete[0m
+[32m2025-11-13 09:53:15[0m | [1mINFO    [0m | [1mAnalyzing temporal window 9 (frames 90-108)[0m
+[32m2025-11-13 09:53:15[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 9)...[0m
+[32m2025-11-13 09:53:15[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:53:15[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:53:15[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:54:05[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:54:05[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:54:05[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:54:05[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 9 analyzed: current=Dicing vegetables (onions, carrots) on a..., skill_level=2, warning_needed=False[0m
+[32m2025-11-13 09:54:05[0m | [1mINFO    [0m | [1m  Window 9/56 complete[0m
+[32m2025-11-13 09:54:05[0m | [1mINFO    [0m | [1mAnalyzing temporal window 10 (frames 100-118)[0m
+[32m2025-11-13 09:54:05[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 10)...[0m
+[32m2025-11-13 09:54:05[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:54:05[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:54:05[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:54:31[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:54:31[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:54:31[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:54:31[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 10 analyzed: current=Slicing a vegetable (likely an onion or ..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:54:31[0m | [1mINFO    [0m | [1m  Window 10/56 complete[0m
+[32m2025-11-13 09:54:31[0m | [1mINFO    [0m | [1mAnalyzing temporal window 11 (frames 110-128)[0m
+[32m2025-11-13 09:54:31[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 11)...[0m
+[32m2025-11-13 09:54:31[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:54:31[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:54:31[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:54:59[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:54:59[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:54:59[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:54:59[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 11 analyzed: current=The person is using a knife in their rig..., skill_level=1, warning_needed=False[0m
+[32m2025-11-13 09:54:59[0m | [1mINFO    [0m | [1m  Window 11/56 complete[0m
+[32m2025-11-13 09:54:59[0m | [1mINFO    [0m | [1mAnalyzing temporal window 12 (frames 120-138)[0m
+[32m2025-11-13 09:54:59[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 12)...[0m
+[32m2025-11-13 09:54:59[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:54:59[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:54:59[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:55:35[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:55:35[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:55:35[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:55:35[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 12 analyzed: current=Slicing a cylindrical vegetable (e.g., c..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:55:35[0m | [1mINFO    [0m | [1m  Window 12/56 complete[0m
+[32m2025-11-13 09:55:35[0m | [1mINFO    [0m | [1mAnalyzing temporal window 13 (frames 130-148)[0m
+[32m2025-11-13 09:55:35[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 13)...[0m
+[32m2025-11-13 09:55:35[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:55:35[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:55:35[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:55:57[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:55:57[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:55:57[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:55:57[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 13 analyzed: current=Chopping vegetables with a knife..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:55:57[0m | [1mINFO    [0m | [1m  Window 13/56 complete[0m
+[32m2025-11-13 09:55:57[0m | [1mINFO    [0m | [1mAnalyzing temporal window 14 (frames 140-158)[0m
+[32m2025-11-13 09:55:57[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 14)...[0m
+[32m2025-11-13 09:55:57[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:55:57[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:55:57[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:56:20[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:56:20[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:56:20[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:56:20[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 14 analyzed: current=The person is holding a knife against a ..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:56:20[0m | [1mINFO    [0m | [1m  Window 14/56 complete[0m
+[32m2025-11-13 09:56:20[0m | [1mINFO    [0m | [1mAnalyzing temporal window 15 (frames 150-168)[0m
+[32m2025-11-13 09:56:20[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 15)...[0m
+[32m2025-11-13 09:56:20[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:56:20[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:56:20[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:56:48[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:56:48[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:56:48[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:56:48[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 15 analyzed: current=Cutting a vegetable (likely bell pepper ..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:56:48[0m | [1mINFO    [0m | [1m  Window 15/56 complete[0m
+[32m2025-11-13 09:56:48[0m | [1mINFO    [0m | [1mAnalyzing temporal window 16 (frames 160-178)[0m
+[32m2025-11-13 09:56:48[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 16)...[0m
+[32m2025-11-13 09:56:48[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:56:48[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:56:48[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:57:16[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:57:16[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:57:16[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:57:16[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 16 analyzed: current=Left hand releasing a chopped bell peppe..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:57:16[0m | [1mINFO    [0m | [1m  Window 16/56 complete[0m
+[32m2025-11-13 09:57:16[0m | [1mINFO    [0m | [1mAnalyzing temporal window 17 (frames 170-188)[0m
+[32m2025-11-13 09:57:16[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 17)...[0m
+[32m2025-11-13 09:57:16[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:57:16[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:57:16[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:57:47[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:57:47[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:57:47[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:57:47[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 17 analyzed: current=Pulling knife away from the cutting boar..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:57:47[0m | [1mINFO    [0m | [1m  Window 17/56 complete[0m
+[32m2025-11-13 09:57:47[0m | [1mINFO    [0m | [1mAnalyzing temporal window 18 (frames 180-198)[0m
+[32m2025-11-13 09:57:47[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 18)...[0m
+[32m2025-11-13 09:57:47[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:57:47[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:57:47[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:58:23[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:58:23[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:58:23[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:58:23[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 18 analyzed: current=Withdrawing knife from cutting board aft..., skill_level=2, warning_needed=False[0m
+[32m2025-11-13 09:58:23[0m | [1mINFO    [0m | [1m  Window 18/56 complete[0m
+[32m2025-11-13 09:58:23[0m | [1mINFO    [0m | [1mAnalyzing temporal window 19 (frames 190-208)[0m
+[32m2025-11-13 09:58:23[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 19)...[0m
+[32m2025-11-13 09:58:23[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:58:23[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:58:23[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:58:55[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:58:55[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:58:55[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:58:55[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 19 analyzed: current=Lifting a prepared food item from a bowl..., skill_level=3, warning_needed=True[0m
+[32m2025-11-13 09:58:55[0m | [1mINFO    [0m | [1m  Window 19/56 complete[0m
+[32m2025-11-13 09:58:55[0m | [1mINFO    [0m | [1mAnalyzing temporal window 20 (frames 200-218)[0m
+[32m2025-11-13 09:58:55[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 20)...[0m
+[32m2025-11-13 09:58:55[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:58:55[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:58:55[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 09:59:38[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 09:59:38[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 09:59:38[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 09:59:38[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 20 analyzed: current=A person's bare right hand is reaching i..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 09:59:38[0m | [1mINFO    [0m | [1m  Window 20/56 complete[0m
+[32m2025-11-13 09:59:38[0m | [1mINFO    [0m | [1mAnalyzing temporal window 21 (frames 210-228)[0m
+[32m2025-11-13 09:59:38[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 21)...[0m
+[32m2025-11-13 09:59:38[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 09:59:38[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 09:59:38[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:00:12[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:00:12[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:00:12[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:00:12[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 21 analyzed: current=A person's right hand is held static ove..., skill_level=1, warning_needed=False[0m
+[32m2025-11-13 10:00:12[0m | [1mINFO    [0m | [1m  Window 21/56 complete[0m
+[32m2025-11-13 10:00:12[0m | [1mINFO    [0m | [1mAnalyzing temporal window 22 (frames 220-238)[0m
+[32m2025-11-13 10:00:12[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 22)...[0m
+[32m2025-11-13 10:00:12[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:00:12[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:00:12[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:00:44[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:00:44[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:00:44[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:00:44[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 22 analyzed: current=Scooping chopped vegetables from a metal..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:00:44[0m | [1mINFO    [0m | [1m  Window 22/56 complete[0m
+[32m2025-11-13 10:00:44[0m | [1mINFO    [0m | [1mAnalyzing temporal window 23 (frames 230-248)[0m
+[32m2025-11-13 10:00:44[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 23)...[0m
+[32m2025-11-13 10:00:44[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:00:44[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:00:44[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:01:22[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:01:22[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:01:22[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:01:22[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 23 analyzed: current=Transferring chopped bell peppers from a..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:01:22[0m | [1mINFO    [0m | [1m  Window 23/56 complete[0m
+[32m2025-11-13 10:01:22[0m | [1mINFO    [0m | [1mAnalyzing temporal window 24 (frames 240-258)[0m
+[32m2025-11-13 10:01:22[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 24)...[0m
+[32m2025-11-13 10:01:22[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:01:22[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:01:22[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:01:48[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:01:48[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:01:48[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:01:48[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 24 analyzed: current=Gathering chopped vegetables on a cuttin..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:01:48[0m | [1mINFO    [0m | [1m  Window 24/56 complete[0m
+[32m2025-11-13 10:01:48[0m | [1mINFO    [0m | [1mAnalyzing temporal window 25 (frames 250-268)[0m
+[32m2025-11-13 10:01:48[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 25)...[0m
+[32m2025-11-13 10:01:48[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:01:48[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:01:48[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:02:18[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:02:18[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:02:18[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:02:18[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 25 analyzed: current=Hands positioned over chopped ingredient..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:02:18[0m | [1mINFO    [0m | [1m  Window 25/56 complete[0m
+[32m2025-11-13 10:02:18[0m | [1mINFO    [0m | [1mAnalyzing temporal window 26 (frames 260-278)[0m
+[32m2025-11-13 10:02:18[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 26)...[0m
+[32m2025-11-13 10:02:18[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:02:18[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:02:18[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:02:46[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:02:46[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:02:46[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:02:46[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 26 analyzed: current=Trimming/preparing a green vegetable (le..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:02:46[0m | [1mINFO    [0m | [1m  Window 26/56 complete[0m
+[32m2025-11-13 10:02:46[0m | [1mINFO    [0m | [1mAnalyzing temporal window 27 (frames 270-288)[0m
+[32m2025-11-13 10:02:46[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 27)...[0m
+[32m2025-11-13 10:02:46[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:02:46[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:02:46[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:03:10[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:03:10[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:03:10[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:03:10[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 27 analyzed: current=Finely mincing and gathering chopped ing..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:03:10[0m | [1mINFO    [0m | [1m  Window 27/56 complete[0m
+[32m2025-11-13 10:03:10[0m | [1mINFO    [0m | [1mAnalyzing temporal window 28 (frames 280-298)[0m
+[32m2025-11-13 10:03:10[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 28)...[0m
+[32m2025-11-13 10:03:10[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:03:10[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:03:10[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:03:41[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:03:41[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:03:41[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:03:41[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 28 analyzed: current=Positioning a small blue-green object wi..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:03:41[0m | [1mINFO    [0m | [1m  Window 28/56 complete[0m
+[32m2025-11-13 10:03:41[0m | [1mINFO    [0m | [1mAnalyzing temporal window 29 (frames 290-308)[0m
+[32m2025-11-13 10:03:41[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 29)...[0m
+[32m2025-11-13 10:03:41[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:03:41[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:03:41[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:04:02[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:04:02[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:04:02[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:04:02[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 29 analyzed: current=Dropping small, pre-cut green/blue ingre..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:04:02[0m | [1mINFO    [0m | [1m  Window 29/56 complete[0m
+[32m2025-11-13 10:04:02[0m | [1mINFO    [0m | [1mAnalyzing temporal window 30 (frames 300-318)[0m
+[32m2025-11-13 10:04:02[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 30)...[0m
+[32m2025-11-13 10:04:02[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:04:02[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:04:02[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:04:28[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:04:28[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:04:28[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:04:28[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 30 analyzed: current=Dropping diced blue and green ingredient..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:04:28[0m | [1mINFO    [0m | [1m  Window 30/56 complete[0m
+[32m2025-11-13 10:04:28[0m | [1mINFO    [0m | [1mAnalyzing temporal window 31 (frames 310-328)[0m
+[32m2025-11-13 10:04:28[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 31)...[0m
+[32m2025-11-13 10:04:28[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:04:28[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:04:28[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:05:00[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:05:00[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:05:00[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:05:00[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 31 analyzed: current=Positioning hands to release diced ingre..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:05:00[0m | [1mINFO    [0m | [1m  Window 31/56 complete[0m
+[32m2025-11-13 10:05:00[0m | [1mINFO    [0m | [1mAnalyzing temporal window 32 (frames 320-338)[0m
+[32m2025-11-13 10:05:00[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 32)...[0m
+[32m2025-11-13 10:05:00[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:05:00[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:05:00[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:05:25[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:05:25[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:05:25[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:05:25[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 32 analyzed: current=Hands hovering over pan after adding dic..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:05:25[0m | [1mINFO    [0m | [1m  Window 32/56 complete[0m
+[32m2025-11-13 10:05:25[0m | [1mINFO    [0m | [1mAnalyzing temporal window 33 (frames 330-348)[0m
+[32m2025-11-13 10:05:25[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 33)...[0m
+[32m2025-11-13 10:05:25[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:05:25[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:05:25[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:05:46[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:05:46[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:05:46[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:05:46[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 33 analyzed: current=Dropping diced ingredients (blue and gre..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:05:46[0m | [1mINFO    [0m | [1m  Window 33/56 complete[0m
+[32m2025-11-13 10:05:46[0m | [1mINFO    [0m | [1mAnalyzing temporal window 34 (frames 340-358)[0m
+[32m2025-11-13 10:05:46[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 34)...[0m
+[32m2025-11-13 10:05:46[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:05:46[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:05:46[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:06:26[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:06:26[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:06:26[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:06:26[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 34 analyzed: current=Stirring diced ingredients in a hot pan ..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:06:26[0m | [1mINFO    [0m | [1m  Window 34/56 complete[0m
+[32m2025-11-13 10:06:26[0m | [1mINFO    [0m | [1mAnalyzing temporal window 35 (frames 350-368)[0m
+[32m2025-11-13 10:06:26[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 35)...[0m
+[32m2025-11-13 10:06:26[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:06:26[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:06:26[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:06:52[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:06:52[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:06:52[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:06:52[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 35 analyzed: current=Holding frying pan with cooking ingredie..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:06:52[0m | [1mINFO    [0m | [1m  Window 35/56 complete[0m
+[32m2025-11-13 10:06:52[0m | [1mINFO    [0m | [1mAnalyzing temporal window 36 (frames 360-378)[0m
+[32m2025-11-13 10:06:52[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 36)...[0m
+[32m2025-11-13 10:06:52[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:06:52[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:06:52[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:07:19[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:07:19[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:07:19[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:07:19[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 36 analyzed: current=Stirring and tossing ingredients in a fr..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:07:19[0m | [1mINFO    [0m | [1m  Window 36/56 complete[0m
+[32m2025-11-13 10:07:19[0m | [1mINFO    [0m | [1mAnalyzing temporal window 37 (frames 370-388)[0m
+[32m2025-11-13 10:07:19[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 37)...[0m
+[32m2025-11-13 10:07:19[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:07:19[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:07:19[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:07:45[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:07:45[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:07:45[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:07:45[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 37 analyzed: current=Tossing diced ingredients (blue and gree..., skill_level=3, warning_needed=True[0m
+[32m2025-11-13 10:07:45[0m | [1mINFO    [0m | [1m  Window 37/56 complete[0m
+[32m2025-11-13 10:07:45[0m | [1mINFO    [0m | [1mAnalyzing temporal window 38 (frames 380-398)[0m
+[32m2025-11-13 10:07:45[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 38)...[0m
+[32m2025-11-13 10:07:45[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:07:45[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:07:45[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:08:15[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:08:15[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:08:15[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:08:15[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 38 analyzed: current=Holding and gently moving a pan containi..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:08:15[0m | [1mINFO    [0m | [1m  Window 38/56 complete[0m
+[32m2025-11-13 10:08:15[0m | [1mINFO    [0m | [1mAnalyzing temporal window 39 (frames 390-408)[0m
+[32m2025-11-13 10:08:15[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 39)...[0m
+[32m2025-11-13 10:08:15[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:08:15[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:08:15[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:08:43[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:08:43[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:08:43[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:08:43[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 39 analyzed: current=A person, wearing a blue glove, is holdi..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:08:43[0m | [1mINFO    [0m | [1m  Window 39/56 complete[0m
+[32m2025-11-13 10:08:43[0m | [1mINFO    [0m | [1mAnalyzing temporal window 40 (frames 400-418)[0m
+[32m2025-11-13 10:08:43[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 40)...[0m
+[32m2025-11-13 10:08:43[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:08:43[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:08:43[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:09:15[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:09:15[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:09:15[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:09:15[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 40 analyzed: current=A gloved hand is holding a frying pan co..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:09:15[0m | [1mINFO    [0m | [1m  Window 40/56 complete[0m
+[32m2025-11-13 10:09:15[0m | [1mINFO    [0m | [1mAnalyzing temporal window 41 (frames 410-428)[0m
+[32m2025-11-13 10:09:15[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 41)...[0m
+[32m2025-11-13 10:09:15[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:09:15[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:09:15[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:09:59[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:09:59[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:09:59[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:09:59[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 41 analyzed: current=Shaking pan with blue and green plastic ..., skill_level=2, warning_needed=False[0m
+[32m2025-11-13 10:09:59[0m | [1mINFO    [0m | [1m  Window 41/56 complete[0m
+[32m2025-11-13 10:09:59[0m | [1mINFO    [0m | [1mAnalyzing temporal window 42 (frames 420-438)[0m
+[32m2025-11-13 10:09:59[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 42)...[0m
+[32m2025-11-13 10:09:59[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:09:59[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:09:59[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:10:24[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:10:24[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:10:24[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:10:24[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 42 analyzed: current=Stirring/tossing diced ingredients in a ..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:10:24[0m | [1mINFO    [0m | [1m  Window 42/56 complete[0m
+[32m2025-11-13 10:10:24[0m | [1mINFO    [0m | [1mAnalyzing temporal window 43 (frames 430-448)[0m
+[32m2025-11-13 10:10:24[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 43)...[0m
+[32m2025-11-13 10:10:24[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:10:24[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:10:24[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:10:53[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:10:53[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:10:53[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:10:53[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 43 analyzed: current=Holding pan on induction cooktop with di..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:10:53[0m | [1mINFO    [0m | [1m  Window 43/56 complete[0m
+[32m2025-11-13 10:10:53[0m | [1mINFO    [0m | [1mAnalyzing temporal window 44 (frames 440-458)[0m
+[32m2025-11-13 10:10:53[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 44)...[0m
+[32m2025-11-13 10:10:53[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:10:53[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:10:53[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:11:26[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:11:26[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:11:26[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:11:26[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 44 analyzed: current=Moving frying pan with ingredients on in..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:11:26[0m | [1mINFO    [0m | [1m  Window 44/56 complete[0m
+[32m2025-11-13 10:11:26[0m | [1mINFO    [0m | [1mAnalyzing temporal window 45 (frames 450-468)[0m
+[32m2025-11-13 10:11:26[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 45)...[0m
+[32m2025-11-13 10:11:26[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:11:26[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:11:26[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:12:04[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:12:04[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:12:04[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:12:04[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 45 analyzed: current=Gently shaking a pan with diced blue and..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:12:04[0m | [1mINFO    [0m | [1m  Window 45/56 complete[0m
+[32m2025-11-13 10:12:04[0m | [1mINFO    [0m | [1mAnalyzing temporal window 46 (frames 460-478)[0m
+[32m2025-11-13 10:12:04[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 46)...[0m
+[32m2025-11-13 10:12:04[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:12:04[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:12:04[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:12:32[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:12:32[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:12:32[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:12:32[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 46 analyzed: current=Holding a frying pan containing blue and..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:12:32[0m | [1mINFO    [0m | [1m  Window 46/56 complete[0m
+[32m2025-11-13 10:12:32[0m | [1mINFO    [0m | [1mAnalyzing temporal window 47 (frames 470-488)[0m
+[32m2025-11-13 10:12:32[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 47)...[0m
+[32m2025-11-13 10:12:32[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:12:32[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:12:32[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:13:05[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:13:05[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:13:05[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:13:05[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 47 analyzed: current=Person's right hand is holding the handl..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:13:05[0m | [1mINFO    [0m | [1m  Window 47/56 complete[0m
+[32m2025-11-13 10:13:05[0m | [1mINFO    [0m | [1mAnalyzing temporal window 48 (frames 480-498)[0m
+[32m2025-11-13 10:13:05[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 48)...[0m
+[32m2025-11-13 10:13:05[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:13:05[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:13:05[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:13:30[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:13:30[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:13:30[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:13:30[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 48 analyzed: current=Actively stirring diced ingredients (blu..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:13:30[0m | [1mINFO    [0m | [1m  Window 48/56 complete[0m
+[32m2025-11-13 10:13:30[0m | [1mINFO    [0m | [1mAnalyzing temporal window 49 (frames 490-508)[0m
+[32m2025-11-13 10:13:30[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 49)...[0m
+[32m2025-11-13 10:13:30[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:13:30[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:13:30[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:13:58[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:13:58[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:13:58[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:13:58[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 49 analyzed: current=Stirring blue ingredients in a hot pan w..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:13:58[0m | [1mINFO    [0m | [1m  Window 49/56 complete[0m
+[32m2025-11-13 10:13:58[0m | [1mINFO    [0m | [1mAnalyzing temporal window 50 (frames 500-518)[0m
+[32m2025-11-13 10:13:58[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 50)...[0m
+[32m2025-11-13 10:13:58[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:13:58[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:13:58[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:14:29[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:14:29[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:14:29[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:14:29[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 50 analyzed: current=Stirring blue ingredients in a hot pan w..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:14:29[0m | [1mINFO    [0m | [1m  Window 50/56 complete[0m
+[32m2025-11-13 10:14:29[0m | [1mINFO    [0m | [1mAnalyzing temporal window 51 (frames 510-528)[0m
+[32m2025-11-13 10:14:29[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 51)...[0m
+[32m2025-11-13 10:14:29[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:14:29[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:14:29[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:14:53[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:14:53[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:14:53[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:14:53[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 51 analyzed: current=Stirring blue-colored chopped ingredient..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:14:53[0m | [1mINFO    [0m | [1m  Window 51/56 complete[0m
+[32m2025-11-13 10:14:53[0m | [1mINFO    [0m | [1mAnalyzing temporal window 52 (frames 520-538)[0m
+[32m2025-11-13 10:14:53[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 52)...[0m
+[32m2025-11-13 10:14:53[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:14:53[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:14:53[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:15:21[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:15:21[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:15:21[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:15:21[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 52 analyzed: current=Stirring chopped blue/purple ingredients..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:15:21[0m | [1mINFO    [0m | [1m  Window 52/56 complete[0m
+[32m2025-11-13 10:15:21[0m | [1mINFO    [0m | [1mAnalyzing temporal window 53 (frames 530-548)[0m
+[32m2025-11-13 10:15:21[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 53)...[0m
+[32m2025-11-13 10:15:21[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:15:21[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:15:21[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:15:54[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:15:54[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:15:54[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:15:54[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 53 analyzed: current=Stirring chopped ingredients in a pan wi..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:15:54[0m | [1mINFO    [0m | [1m  Window 53/56 complete[0m
+[32m2025-11-13 10:15:54[0m | [1mINFO    [0m | [1mAnalyzing temporal window 54 (frames 540-558)[0m
+[32m2025-11-13 10:15:54[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 54)...[0m
+[32m2025-11-13 10:15:54[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:15:54[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:15:54[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:16:25[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:16:25[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:16:25[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:16:25[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 54 analyzed: current=Stirring ingredients (likely aromatics) ..., skill_level=2, warning_needed=True[0m
+[32m2025-11-13 10:16:25[0m | [1mINFO    [0m | [1m  Window 54/56 complete[0m
+[32m2025-11-13 10:16:25[0m | [1mINFO    [0m | [1mAnalyzing temporal window 55 (frames 550-568)[0m
+[32m2025-11-13 10:16:25[0m | [1mINFO    [0m | [1mCalling Gemini for temporal analysis (window 55)...[0m
+[32m2025-11-13 10:16:25[0m | [1mINFO    [0m | [1mAnalyzing 10 frames with custom prompt[0m
+[32m2025-11-13 10:16:25[0m | [1mINFO    [0m | [1mTemperature: 0.5, Thinking mode: True[0m
+[32m2025-11-13 10:16:26[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m
+[32m2025-11-13 10:16:54[0m | [32m[1mSUCCESS [0m | [32m[1mJSON parsed successfully[0m
+[32m2025-11-13 10:16:54[0m | [32m[1mSUCCESS [0m | [32m[1mAnalysis complete[0m
+[32m2025-11-13 10:16:54[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis response received[0m
+[32m2025-11-13 10:16:54[0m | [32m[1mSUCCESS [0m | [32m[1mWindow 55 analyzed: current=Stirring chopped blue ingredients in a p..., skill_level=1, warning_needed=True[0m
+[32m2025-11-13 10:16:54[0m | [1mINFO    [0m | [1m  Window 55/56 complete[0m
+[32m2025-11-13 10:16:54[0m | [1mINFO    [0m | [1m
+======================================================================[0m
+[32m2025-11-13 10:16:54[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal Sequence Analysis Complete[0m
+[32m2025-11-13 10:16:54[0m | [1mINFO    [0m | [1m  Windows analyzed: 56[0m
+[32m2025-11-13 10:16:54[0m | [1mINFO    [0m | [1m  Average skill level: 1.64/5[0m
+[32m2025-11-13 10:16:54[0m | [1mINFO    [0m | [1m  Warnings needed: 51[0m
+[32m2025-11-13 10:16:54[0m | [1mINFO    [0m | [1m======================================================================[0m
+[32m2025-11-13 10:16:54[0m | [32m[1mSUCCESS [0m | [32m[1mTemporal analysis complete: 56 windows analyzed[0m
+[32m2025-11-13 10:16:54[0m | [1mINFO    [0m | [1mSampling frames at 10.0 fps from /home/fiod/hands-on-coach/pad-thai_v3.mp4[0m
+[32m2025-11-13 10:16:57[0m | [32m[1mSUCCESS [0m | [32m[1mSampled 288 frames (interval: 2)[0m
+[32m2025-11-13 10:16:57[0m | [1mINFO    [0m | [1mAnalyzing 288 frames for predictive intelligence...[0m
+[32m2025-11-13 10:16:57[0m | [1mINFO    [0m | [1mAnalyzing 288 frames with custom prompt[0m
+[32m2025-11-13 10:16:57[0m | [1mINFO    [0m | [1mTemperature: 0.4, Thinking mode: True[0m
+[32m2025-11-13 10:16:58[0m | [1mINFO    [0m | [1mSending request to Gemini (attempt 1/3)...[0m

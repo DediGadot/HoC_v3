@@ -175,6 +175,11 @@ class EnhancedVideoRenderer:
         """
         Build FFmpeg command for multi-layer compositing.
 
+        This builds a complete FFmpeg filter chain that:
+        1. Loads each overlay PNG sequence as a separate input
+        2. Overlays them onto the base video in sequence
+        3. Uses frame-based enabling to show overlays only during their time range
+
         Args:
             overlay_tracks: Dictionary of overlay track specifications
 
@@ -183,41 +188,135 @@ class EnhancedVideoRenderer:
         """
         cmd = ['ffmpeg', '-y']  # -y to overwrite output file
 
-        # Input: original video
+        # Input 0: original video
         cmd.extend(['-i', self.video_path])
 
-        # Build filter chain for overlays
-        # For simplicity, we'll use a simpler approach:
-        # Apply each overlay directory as a separate image sequence
+        if not overlay_tracks:
+            logger.warning("No overlay tracks found, performing simple re-encode")
+            # No overlays, just re-encode
+            if self.has_gpu:
+                cmd.extend([
+                    '-c:v', 'h264_nvenc',
+                    '-preset', 'p4',
+                    '-b:v', self.bitrate,
+                    '-c:a', 'copy'
+                ])
+            else:
+                cmd.extend([
+                    '-c:v', 'libx264',
+                    '-preset', 'medium',
+                    '-b:v', self.bitrate,
+                    '-c:a', 'copy'
+                ])
+            cmd.append(self.output_path)
+            return cmd
 
-        # Since FFmpeg compositing with many sequences is complex,
-        # we'll use a simplified approach: render basic watermark
-        # In production, this would use complex filter chains with movie sources
+        logger.info(f"Building FFmpeg filter chain for {len(overlay_tracks)} overlay tracks")
 
-        # For now, let's do a basic implementation with drawtext
-        # Future enhancement: proper multi-layer PNG sequence compositing
+        # Get the directory where we should look for overlay files
+        # The manifest file paths are relative to the current working directory
+        # So we don't need to resolve them - just use them as-is
 
-        filter_chain = "drawtext=text='Tutorial Annotated':fontsize=24:fontcolor=white:x=10:y=10"
+        # Add each overlay track as a separate input
+        input_index = 1
+        track_inputs = {}  # track_id -> (input_index, start_frame, end_frame)
 
-        cmd.extend(['-vf', filter_chain])
+        for track_id, track_info in overlay_tracks.items():
+            files = track_info.get('files', [])
+            start_frame = track_info.get('start_frame', 0)
+            end_frame = track_info.get('end_frame', 0)
+
+            if not files:
+                logger.warning(f"Track {track_id} has no files, skipping")
+                continue
+
+            # Get the first file to determine the pattern
+            # Paths in manifest are already correct relative to cwd
+            first_file = Path(files[0])
+            overlay_dir = first_file.parent
+
+            # Extract base name (everything before "_frame_")
+            base_name = first_file.stem.rsplit('_frame_', 1)[0]
+
+            # Build the pattern for FFmpeg image2 demuxer
+            pattern = str(overlay_dir / f"{base_name}_frame_%06d.png")
+
+            # IMPORTANT: FFmpeg's image2 demuxer needs to know what frame number to start from
+            # Our PNG files are numbered starting from the video frame number (e.g., 000144)
+            # So we need to tell FFmpeg to start_number from start_frame
+            logger.debug(f"Track {track_id}: pattern={pattern}, frames {start_frame}-{end_frame}")
+
+            # Add as FFmpeg input using image2 demuxer
+            # start_number tells FFmpeg what frame number the files start at
+            cmd.extend([
+                '-framerate', str(self.manifest['fps']),
+                '-start_number', str(start_frame),
+                '-i', pattern
+            ])
+
+            track_inputs[track_id] = (input_index, start_frame, end_frame)
+            input_index += 1
+
+        # Build the filter_complex chain
+        filter_parts = []
+        current_label = '[0:v]'
+
+        for i, (track_id, (input_idx, start_frame, end_frame)) in enumerate(track_inputs.items()):
+            # Prepare the overlay input stream
+            # Convert to yuva420p for proper alpha channel handling
+            ov_label = f'[ov{i}]'
+            filter_parts.append(f'[{input_idx}:v]format=yuva420p{ov_label}')
+
+            # Apply overlay to current stream
+            # Last overlay outputs to [out], others to temporary labels
+            is_last = (i == len(track_inputs) - 1)
+            output_label = '[out]' if is_last else f'[tmp{i}]'
+
+            # Enable expression: show overlay from start_frame to end_frame-1
+            # Note: end_frame is exclusive (Python convention), so we use end_frame-1
+            enable_expr = f'between(n,{start_frame},{end_frame-1})'
+
+            # Overlay filter: position at 0,0 (top-left), enable based on frame number
+            overlay_filter = f'{current_label}{ov_label}overlay=0:0:format=auto:shortest=0:enable=\'{enable_expr}\'{output_label}'
+            filter_parts.append(overlay_filter)
+
+            # Update current stream for next iteration
+            current_label = f'[tmp{i}]'
+
+            logger.debug(f"Overlay {i}: input[{input_idx}] -> frames {start_frame}-{end_frame-1}")
+
+        # Join all filter parts with semicolons
+        filter_complex = ';'.join(filter_parts)
+
+        logger.debug(f"Filter complex: {filter_complex[:200]}...")
+
+        # Apply the filter complex
+        cmd.extend(['-filter_complex', filter_complex])
+
+        # Map the output stream and audio
+        cmd.extend(['-map', '[out]'])
+        cmd.extend(['-map', '0:a?'])  # Copy audio if present (? makes it optional)
 
         # Encoding settings
         if self.has_gpu:
-            # GPU encoding
+            # GPU encoding with NVENC
             cmd.extend([
                 '-c:v', 'h264_nvenc',
                 '-preset', 'p4',  # P4 = medium quality/speed
                 '-b:v', self.bitrate,
-                '-c:a', 'copy'  # Copy audio without re-encoding
+                '-c:a', 'copy'
             ])
+            logger.info("Using GPU encoding (h264_nvenc)")
         else:
-            # CPU encoding
+            # CPU encoding with x264
             cmd.extend([
                 '-c:v', 'libx264',
                 '-preset', 'medium',
                 '-b:v', self.bitrate,
+                '-crf', '23',  # Constant rate factor for quality
                 '-c:a', 'copy'
             ])
+            logger.info("Using CPU encoding (libx264)")
 
         # Output file
         cmd.append(self.output_path)

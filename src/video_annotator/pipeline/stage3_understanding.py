@@ -66,7 +66,8 @@ class VisualUnderstandingPipeline:
         template_name: str,
         output_dir: Path,
         gemini_api_key: Optional[str] = None,
-        templates_dir: Optional[Path] = None
+        templates_dir: Optional[Path] = None,
+        debug: bool = False
     ):
         """
         Initialize visual understanding pipeline.
@@ -79,10 +80,12 @@ class VisualUnderstandingPipeline:
             output_dir: Directory to save output files
             gemini_api_key: Gemini API key (or use GEMINI_API_KEY env var)
             templates_dir: Optional custom templates directory
+            debug: Enable debug mode to capture raw Gemini responses
         """
         self.video_path = str(video_path)
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.debug = debug
 
         # Load scenes data
         logger.info(f"Loading scenes from {scenes_path}")
@@ -149,7 +152,8 @@ class VisualUnderstandingPipeline:
         analysis = self.gemini.analyze_video_frames(
             keyframes,
             self.template,
-            frame_indices
+            frame_indices,
+            return_raw_response=self.debug
         )
 
         logger.success(
@@ -176,6 +180,13 @@ class VisualUnderstandingPipeline:
                 "keyframes_analyzed": len(keyframes)
             }
         }
+
+        # Add raw response and keyframes if debug mode
+        if self.debug and 'raw_response' in analysis:
+            results['debug_data'] = {
+                'raw_gemini_response': analysis['raw_response'],
+                'keyframe_indices': frame_indices
+            }
 
         # Step 5: Save results
         output_file = self.output_dir / f"{Path(self.video_path).stem}_annotations.json"

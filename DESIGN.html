@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>DESIGN</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>body{max-width:1200px;margin:5px auto;padding:5px;font-family:sans-serif;line-height:1.6;}</style>
+</head>
+<body>
+<h1 id="video-tutorial-annotator---system-design-document">Video
+Tutorial Annotator - System Design Document</h1>
+<p><strong>Version:</strong> 2.0 <strong>Date:</strong> November 2025
+<strong>Status:</strong> Production-Ready (Phases 1-2 Complete)
+<strong>Target:</strong> State-of-the-Art AI-Powered Video Annotation
+System</p>
+<hr />
+<h2 id="table-of-contents">Table of Contents</h2>
+<ol type="1">
+<li><a href="#executive-summary">Executive Summary</a></li>
+<li><a href="#system-architecture">System Architecture</a></li>
+<li><a href="#core-pipeline-design">Core Pipeline Design</a></li>
+<li><a href="#feature-catalog">Feature Catalog</a></li>
+<li><a href="#technical-implementation">Technical
+Implementation</a></li>
+<li><a href="#performance-characteristics">Performance
+Characteristics</a></li>
+<li><a href="#roadmap-to-sota">Roadmap to SOTA</a></li>
+<li><a href="#research--innovation-opportunities">Research &amp;
+Innovation Opportunities</a></li>
+</ol>
+<hr />
+<h2 id="executive-summary">Executive Summary</h2>
+<h3 id="what-this-system-does">What This System Does</h3>
+<p>The Video Tutorial Annotator is an <strong>AI-powered
+pipeline</strong> that transforms raw instructional videos (cooking,
+repair, etc.) into professionally annotated tutorials with:</p>
+<ul>
+<li><strong>Intelligent Object Tracking</strong> - YOLO11 detects and
+tracks ingredients, tools, equipment</li>
+<li><strong>AI-Driven Understanding</strong> - Gemini 2.0 Flash maps
+video content to structured task templates</li>
+<li><strong>Professional Overlays</strong> - Animated arrows, callouts,
+step counters, safety warnings, progress indicators</li>
+<li><strong>GPU-Accelerated Rendering</strong> - NVIDIA NVENC
+multi-layer compositing at 12-15 Mbps</li>
+</ul>
+<h3 id="current-status">Current Status</h3>
+<p><strong>✅ Production-Ready Features:</strong> - 5-stage processing
+pipeline (scene analysis → detection → AI understanding → overlay
+generation → rendering) - 6+ simultaneous overlay tracks with perfect
+synchronization - 98.3% object tracking accuracy - Template-based task
+definition system - Comprehensive debug/visualization tools - Full GPU
+acceleration (detection + rendering)</p>
+<p><strong>🎯 Performance Metrics:</strong> - ~10 minutes to process
+5-minute 1080p30 video - &lt;$0.25 cloud cost per video (Gemini API) -
+&lt;7GB VRAM usage (safe for RTX 4060) - 20/20 validation tests
+passing</p>
+<h3 id="key-innovation">Key Innovation</h3>
+<p>Unlike traditional video editing (manual timeline manipulation) or
+basic computer vision overlays (fixed positions), this system:</p>
+<ol type="1">
+<li><strong>Understands content semantically</strong> via multimodal
+LLMs</li>
+<li><strong>Tracks objects frame-by-frame</strong> with smoothing
+filters</li>
+<li><strong>Generates context-aware annotations</strong> that follow
+moving targets</li>
+<li><strong>Renders production-quality output</strong> with GPU
+acceleration</li>
+</ol>
+<hr />
+<h2 id="system-architecture">System Architecture</h2>
+<h3 id="high-level-architecture">High-Level Architecture</h3>
+<pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    USER INPUT LAYER                         │
+│  • Raw Video File (MP4/MOV)                                │
+│  • Template Selection (pad_thai, coffee_machine, etc.)     │
+│  • Configuration (output path, debug flags)                │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                  5-STAGE PROCESSING PIPELINE                │
+│                                                              │
+│  Stage 1: Scene Analysis         [PySceneDetect]           │
+│           └─&gt; scenes.json                                   │
+│                                                              │
+│  Stage 2: Object Detection       [YOLO11 + TensorRT]       │
+│           └─&gt; detections.json                               │
+│                                                              │
+│  Stage 3: Visual Understanding   [Gemini 2.0 Flash]        │
+│           └─&gt; annotations.json                              │
+│                                                              │
+│  Stage 4: Overlay Generation     [PIL + NumPy]             │
+│           └─&gt; overlays/*.png + manifest.json                │
+│                                                              │
+│  Stage 5: Video Rendering        [FFmpeg + NVENC]          │
+│           └─&gt; output.mp4                                    │
+└─────────────────────────────────────────────────────────────┘
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                    OUTPUT ARTIFACTS                         │
+│  • Annotated Video (1080p, 12-15 Mbps, h264_nvenc)        │
+│  • Debug Video (optional, with metrics + VLM panels)       │
+│  • HTML Report (optional, interactive statistics)          │
+│  • Intermediate JSON files (resumable pipeline)            │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+<h3 id="data-flow-architecture">Data Flow Architecture</h3>
+<pre><code>video.mp4
+    │
+    ├──&gt; Stage 1: Extract I-frames, detect scene cuts
+    │           Output: {scenes: [{start_frame, end_frame, keyframes[]}]}
+    │
+    ├──&gt; Stage 2: YOLO on every frame (batched GPU inference)
+    │           │
+    │           ├──&gt; IoU-based tracking (assign object IDs)
+    │           ├──&gt; One Euro Filter smoothing (reduce jitter)
+    │           └──&gt; Output: {frame_id → [{object_id, class, bbox, centroid}]}
+    │
+    ├──&gt; Stage 3: Sample keyframes @ 1fps → Send to Gemini 2.0
+    │           │     Context: Template YAML (expected steps + objects)
+    │           │
+    │           ├──&gt; Gemini analyzes: &quot;Which template step is this?&quot;
+    │           ├──&gt; Maps detected objects → template objects
+    │           ├──&gt; Determines timing: start_frame, end_frame for each step
+    │           └──&gt; Output: {annotations: [{step_id, overlays[], effects[]}]}
+    │
+    ├──&gt; Stage 4: For each annotation overlay specification:
+    │           │
+    │           ├──&gt; Generate arrow animation (Bézier curve, 30-60 frames)
+    │           ├──&gt; Generate callout boxes (rounded rect + text)
+    │           ├──&gt; Generate step counter (progress indicator)
+    │           ├──&gt; Generate highlight boxes (tracked object emphasis)
+    │           ├──&gt; Generate safety warnings (danger indicators)
+    │           ├──&gt; Generate progress bar (timeline visualization)
+    │           │
+    │           └──&gt; Save as PNG sequences + manifest:
+    │                 {track_id: {files: [frame_0000.png, ...], start_frame, end_frame}}
+    │
+    └──&gt; Stage 5: FFmpeg multi-layer compositing
+              │
+              ├──&gt; Load video + 6+ overlay PNG sequences
+              ├──&gt; Alpha blend each layer in order
+              ├──&gt; Encode with h264_nvenc (GPU accelerated)
+              └──&gt; Output: final annotated video (12-15 Mbps)</code></pre>
+<h3 id="component-dependency-graph">Component Dependency Graph</h3>
+<pre><code>cli.py
+  ├─&gt; pipeline/
+  │     ├─&gt; stage1_scene_analysis.py      [PySceneDetect]
+  │     ├─&gt; stage2_detection.py           [YOLO11, One Euro Filter]
+  │     ├─&gt; stage3_understanding.py       [Gemini 2.0 API]
+  │     ├─&gt; stage4_overlay_gen.py         [PIL, NumPy]
+  │     └─&gt; stage5_enhanced_rendering.py  [FFmpeg NVENC]
+  │
+  ├─&gt; models/
+  │     ├─&gt; yolo_detector.py              [Ultralytics YOLO11]
+  │     └─&gt; gemini_client.py              [google-generativeai SDK]
+  │
+  ├─&gt; templates/
+  │     ├─&gt; base.py                       [Pydantic models]
+  │     └─&gt; loader.py                     [YAML template registry]
+  │
+  ├─&gt; overlays/
+  │     ├─&gt; arrows.py                     [Bézier curve generation]
+  │     └─&gt; callouts.py                   [Text + shape rendering]
+  │
+  └─&gt; utils/
+        ├─&gt; video_io.py                   [ffmpegcv wrappers]
+        ├─&gt; smoothing.py                  [One Euro Filter impl]
+        ├─&gt; log_config.py                 [Loguru setup]
+        └─&gt; debug_viz.py                  [Comprehensive debug output]</code></pre>
+<hr />
+<h2 id="core-pipeline-design">Core Pipeline Design</h2>
+<h3 id="stage-1-scene-analysis">Stage 1: Scene Analysis</h3>
+<p><strong>Purpose:</strong> Identify scene boundaries and extract
+keyframes for efficient processing.</p>
+<p><strong>Algorithm:</strong> 1. Use PySceneDetect’s
+<code>AdaptiveDetector</code> to find scene cuts 2. Extract I-frames
+(intra-coded frames) for keyframe selection 3. Calculate motion scores
+per scene (optional, for future adaptive sampling)</p>
+<p><strong>Output Format:</strong></p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;video_path&quot;</span><span class="fu">:</span> <span class="st">&quot;cooking_demo.mp4&quot;</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;total_frames&quot;</span><span class="fu">:</span> <span class="dv">9000</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;fps&quot;</span><span class="fu">:</span> <span class="fl">30.0</span><span class="fu">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;duration_seconds&quot;</span><span class="fu">:</span> <span class="fl">300.0</span><span class="fu">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;scenes&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;scene_id&quot;</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;start_frame&quot;</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;end_frame&quot;</span><span class="fu">:</span> <span class="dv">450</span><span class="fu">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;start_time&quot;</span><span class="fu">:</span> <span class="fl">0.0</span><span class="fu">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;end_time&quot;</span><span class="fu">:</span> <span class="fl">15.0</span><span class="fu">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;keyframes&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="dv">0</span><span class="ot">,</span> <span class="dv">90</span><span class="ot">,</span> <span class="dv">180</span><span class="ot">,</span> <span class="dv">270</span><span class="ot">,</span> <span class="dv">360</span><span class="ot">,</span> <span class="dv">450</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;motion_score&quot;</span><span class="fu">:</span> <span class="fl">0.35</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;total_scenes&quot;</span><span class="fu">:</span> <span class="dv">8</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><strong>Performance:</strong> &lt;30 seconds for 5-minute 1080p30
+video</p>
+<p><strong>Key Design Decision:</strong> Use I-frames (not uniform
+sampling) to maximize visual information per keyframe while minimizing
+storage.</p>
+<hr />
+<h3 id="stage-2-object-detection-tracking">Stage 2: Object Detection
+&amp; Tracking</h3>
+<p><strong>Purpose:</strong> Detect and track all objects in every frame
+with sub-pixel accuracy.</p>
+<p><strong>Algorithm Stack:</strong></p>
+<ol type="1">
+<li><strong>YOLO11 Detection</strong> (GPU-accelerated, TensorRT FP16)
+<ul>
+<li>Batch inference: 8-16 frames per batch (optimized for RTX 4060)</li>
+<li>Confidence threshold: 0.5 (configurable)</li>
+<li>Detects 80+ COCO classes + custom food classes</li>
+</ul></li>
+<li><strong>IoU-Based Tracking</strong>
+<ul>
+<li>Simple yet effective: Match detections across frames via bounding
+box overlap</li>
+<li>Threshold: IoU &gt; 0.3 for same object</li>
+<li>Assigns persistent <code>object_id</code> across entire video</li>
+<li>Lost track handling: Re-initialize with new ID if object
+reappears</li>
+</ul></li>
+<li><strong>One Euro Filter Smoothing</strong>
+<ul>
+<li>Reduces jitter from frame-to-frame bbox variations</li>
+<li>Adaptive cutoff frequency based on velocity</li>
+<li>Applied independently to each bbox coordinate (x1, y1, x2, y2)</li>
+<li>Parameters: <code>min_cutoff=1.0</code>, <code>beta=0.007</code>,
+<code>d_cutoff=1.0</code></li>
+</ul></li>
+</ol>
+<p><strong>Output Format:</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;video_path&quot;</span><span class="fu">:</span> <span class="st">&quot;cooking_demo.mp4&quot;</span><span class="fu">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;model&quot;</span><span class="fu">:</span> <span class="st">&quot;yolov11n.pt&quot;</span><span class="fu">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;total_frames&quot;</span><span class="fu">:</span> <span class="dv">9000</span><span class="fu">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;detections&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;frame_id&quot;</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="fl">0.0</span><span class="fu">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;objects&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;object_id&quot;</span><span class="fu">:</span> <span class="st">&quot;obj_0_1&quot;</span><span class="fu">,</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;class_name&quot;</span><span class="fu">:</span> <span class="st">&quot;bowl&quot;</span><span class="fu">,</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;confidence&quot;</span><span class="fu">:</span> <span class="fl">0.92</span><span class="fu">,</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;bbox&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="dv">120</span><span class="ot">,</span> <span class="dv">230</span><span class="ot">,</span> <span class="dv">340</span><span class="ot">,</span> <span class="dv">450</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;centroid&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="dv">230</span><span class="ot">,</span> <span class="dv">340</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;smoothed_bbox&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="dv">121</span><span class="ot">,</span> <span class="dv">231</span><span class="ot">,</span> <span class="dv">340</span><span class="ot">,</span> <span class="dv">451</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;tracked&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;tracking_confidence&quot;</span><span class="fu">:</span> <span class="fl">0.95</span><span class="fu">,</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;occluded&quot;</span><span class="fu">:</span> <span class="kw">false</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><strong>Performance:</strong> 2-4 minutes for 5-minute video
+(GPU)</p>
+<p><strong>Key Design Decision:</strong> One Euro Filter over Kalman
+because it handles velocity changes better with zero latency, crucial
+for live object tracking.</p>
+<hr />
+<h3 id="stage-3-visual-understanding-ai">Stage 3: Visual Understanding
+(AI)</h3>
+<p><strong>Purpose:</strong> Map raw video content to structured task
+templates using multimodal LLM.</p>
+<p><strong>Algorithm:</strong></p>
+<ol type="1">
+<li><strong>Template Loading</strong>
+<ul>
+<li>Load YAML template (e.g., <code>pad_thai.yaml</code>)</li>
+<li>Parse expected steps, objects, timing, visual style</li>
+</ul></li>
+<li><strong>Keyframe Sampling</strong>
+<ul>
+<li>Sample at 1 fps (30x reduction for 30fps video)</li>
+<li>Convert frames to PIL Images (Gemini-compatible format)</li>
+<li>Limit to ~50-100 frames per API call (cost optimization)</li>
+</ul></li>
+<li><strong>Prompt Engineering</strong>
+<ul>
+<li>Structured prompt with:
+<ul>
+<li>Template step descriptions</li>
+<li>Expected objects per step</li>
+<li>Detection data summary (what YOLO found)</li>
+<li>Task: “Map video frames to template steps with timing”</li>
+</ul></li>
+</ul></li>
+<li><strong>Gemini 2.0 Flash API Call</strong>
+<ul>
+<li>Model: <code>gemini-2.0-flash-exp</code> (multimodal, fast)</li>
+<li>Input: Prompt + Array of keyframe images</li>
+<li>Output: JSON response with step mappings</li>
+</ul></li>
+<li><strong>Response Parsing</strong>
+<ul>
+<li>Extract JSON from markdown code blocks if needed</li>
+<li>Validate against expected schema</li>
+<li>Retry logic: 3 attempts with exponential backoff</li>
+</ul></li>
+<li><strong>Annotation Timeline Generation</strong>
+<ul>
+<li>Convert Gemini’s step mappings to overlay instructions</li>
+<li>For each template step:
+<ul>
+<li>Determine frame range (start_frame, end_frame)</li>
+<li>For each expected object in step:
+<ul>
+<li>Find corresponding YOLO detection</li>
+<li>Generate overlay spec (arrow/callout/effect)</li>
+<li>Calculate timing and positioning</li>
+</ul></li>
+</ul></li>
+</ul></li>
+</ol>
+<p><strong>Output Format:</strong></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;video_path&quot;</span><span class="fu">:</span> <span class="st">&quot;cooking_demo.mp4&quot;</span><span class="fu">,</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;template_name&quot;</span><span class="fu">:</span> <span class="st">&quot;pad_thai&quot;</span><span class="fu">,</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;total_steps&quot;</span><span class="fu">:</span> <span class="dv">7</span><span class="fu">,</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;annotations&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;step_id&quot;</span><span class="fu">:</span> <span class="dv">2</span><span class="fu">,</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Prepare ingredients&quot;</span><span class="fu">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;start_frame&quot;</span><span class="fu">:</span> <span class="dv">120</span><span class="fu">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;end_frame&quot;</span><span class="fu">:</span> <span class="dv">1800</span><span class="fu">,</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;overlays&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;overlay_id&quot;</span><span class="fu">:</span> <span class="st">&quot;arrow_2_green_onions&quot;</span><span class="fu">,</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;arrow&quot;</span><span class="fu">,</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;target_object_id&quot;</span><span class="fu">:</span> <span class="st">&quot;obj_120_5&quot;</span><span class="fu">,</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;target_class&quot;</span><span class="fu">:</span> <span class="st">&quot;carrot&quot;</span><span class="fu">,</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;start_frame&quot;</span><span class="fu">:</span> <span class="dv">120</span><span class="fu">,</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;end_frame&quot;</span><span class="fu">:</span> <span class="dv">180</span><span class="fu">,</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Cut into 2-inch pieces&quot;</span><span class="fu">,</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;animation&quot;</span><span class="fu">:</span> <span class="st">&quot;bezier_ease_in_out&quot;</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;overlay_id&quot;</span><span class="fu">:</span> <span class="st">&quot;step_counter_2&quot;</span><span class="fu">,</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;step_counter&quot;</span><span class="fu">,</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;position&quot;</span><span class="fu">:</span> <span class="st">&quot;top_right&quot;</span><span class="fu">,</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;text&quot;</span><span class="fu">:</span> <span class="st">&quot;Step 2/7&quot;</span><span class="fu">,</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;progress&quot;</span><span class="fu">:</span> <span class="fl">0.286</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><strong>Performance:</strong> 30-60 seconds, $0.10-0.20 per 5-min
+video</p>
+<p><strong>Key Design Decision:</strong> Use Gemini 2.0 Flash (not
+GPT-4V or Claude) for: - Lower cost ($0.10 vs $1-2) - Native multimodal
+(no base64 encoding) - Structured output capability - Fast inference
+(30s vs 2-3min)</p>
+<hr />
+<h3 id="stage-4-overlay-generation">Stage 4: Overlay Generation</h3>
+<p><strong>Purpose:</strong> Generate frame-by-frame PNG overlay
+sequences for all annotation types.</p>
+<p><strong>Overlay Types:</strong></p>
+<h4 id="animated-arrows">4.1 Animated Arrows</h4>
+<ul>
+<li><strong>Bézier Curve Animation</strong>
+<ul>
+<li>Start position → End position (object centroid)</li>
+<li>Quadratic curve with control point offset</li>
+<li>Easing function: <code>bezier_ease_in_out</code> (3t² - 2t³)</li>
+</ul></li>
+<li><strong>Visual Properties</strong>
+<ul>
+<li>Width: 5px (configurable)</li>
+<li>Color: Template-defined (default: #FF6B6B)</li>
+<li>Arrowhead: 20px length, π/6 angle</li>
+<li>Duration: 30-120 frames (1-4 seconds)</li>
+</ul></li>
+<li><strong>Code Snippet:</strong></li>
+</ul>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _interpolate_bezier(<span class="va">self</span>, start, end, t):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    mid <span class="op">=</span> ((start[<span class="dv">0</span>] <span class="op">+</span> end[<span class="dv">0</span>]) <span class="op">/</span> <span class="dv">2</span>, (start[<span class="dv">1</span>] <span class="op">+</span> end[<span class="dv">1</span>]) <span class="op">/</span> <span class="dv">2</span> <span class="op">-</span> <span class="dv">50</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> (<span class="dv">1</span><span class="op">-</span>t)<span class="op">**</span><span class="dv">2</span> <span class="op">*</span> start[<span class="dv">0</span>] <span class="op">+</span> <span class="dv">2</span><span class="op">*</span>(<span class="dv">1</span><span class="op">-</span>t)<span class="op">*</span>t <span class="op">*</span> mid[<span class="dv">0</span>] <span class="op">+</span> t<span class="op">**</span><span class="dv">2</span> <span class="op">*</span> end[<span class="dv">0</span>]</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    y <span class="op">=</span> (<span class="dv">1</span><span class="op">-</span>t)<span class="op">**</span><span class="dv">2</span> <span class="op">*</span> start[<span class="dv">1</span>] <span class="op">+</span> <span class="dv">2</span><span class="op">*</span>(<span class="dv">1</span><span class="op">-</span>t)<span class="op">*</span>t <span class="op">*</span> mid[<span class="dv">1</span>] <span class="op">+</span> t<span class="op">**</span><span class="dv">2</span> <span class="op">*</span> end[<span class="dv">1</span>]</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (<span class="bu">int</span>(x), <span class="bu">int</span>(y))</span></code></pre></div>
+<h4 id="callout-boxes">4.2 Callout Boxes</h4>
+<ul>
+<li><strong>Styles:</strong> rounded_rectangle, speech_bubble,
+simple_box</li>
+<li><strong>Features:</strong>
+<ul>
+<li>Drop shadows (4px offset, 50% opacity)</li>
+<li>Text wrapping (max 40 chars per line)</li>
+<li>Padding: 10px internal, 5px border</li>
+<li>Font: Arial Bold, size 32-48 (template-defined)</li>
+</ul></li>
+</ul>
+<h4 id="highlight-boxes-ar-enhancement">4.3 Highlight Boxes (AR
+Enhancement)</h4>
+<ul>
+<li><strong>Purpose:</strong> Emphasize detected objects with tracked
+bounding boxes</li>
+<li><strong>Features:</strong>
+<ul>
+<li>Frame-by-frame tracking (follows object motion)</li>
+<li>Pulsing animation: 80-100% thickness + alpha</li>
+<li>Corner accents: 20px lines from each corner</li>
+<li>Confidence labels: “Class Name (XX%)”</li>
+<li>Color: Template-defined or per-object</li>
+</ul></li>
+<li><strong>Performance:</strong> 98.3% tracking success (119/121 frames
+in test)</li>
+</ul>
+<h4 id="safety-warnings-ar-enhancement">4.4 Safety Warnings (AR
+Enhancement)</h4>
+<ul>
+<li><strong>Danger Types:</strong>
+<ul>
+<li><code>caution</code> - Amber ⚠ (general warnings)</li>
+<li><code>sharp</code> - Red ⚠ (knives, blades)</li>
+<li><code>hot</code> - Deep Orange 🔥 (stove, fire)</li>
+<li><code>electrical</code> - Yellow ⚡ (power tools)</li>
+<li><code>chemical</code> - Purple ☠ (cleaning agents)</li>
+</ul></li>
+<li><strong>Features:</strong>
+<ul>
+<li>Auto-positioning near dangerous objects</li>
+<li>Pulsing animation: 70-100% alpha (fast pulse for urgency)</li>
+<li>Rounded rectangle with symbol + text</li>
+<li>White border for visibility against any background</li>
+</ul></li>
+</ul>
+<h4 id="progress-bars-ar-enhancement">4.5 Progress Bars (AR
+Enhancement)</h4>
+<ul>
+<li><strong>Styles:</strong>
+<ul>
+<li><code>modern</code> - Gradient fill with glow</li>
+<li><code>minimal</code> - Flat color, thin</li>
+<li><code>gradient</code> - Multi-stop gradient</li>
+</ul></li>
+<li><strong>Features:</strong>
+<ul>
+<li>3-layer animated playhead (glow + main + highlight)</li>
+<li>Time display: MM:SS / MM:SS</li>
+<li>Percentage display: “XX%”</li>
+<li>Smooth gradient fills (linear interpolation)</li>
+</ul></li>
+</ul>
+<h4 id="step-counters">4.6 Step Counters</h4>
+<ul>
+<li><strong>Format:</strong> “Step X/Y” with optional progress
+circle</li>
+<li><strong>Position:</strong> Template-defined (default:
+top_right)</li>
+<li><strong>Styling:</strong> Semi-transparent background, high contrast
+text</li>
+</ul>
+<p><strong>File Organization:</strong></p>
+<pre><code>work/overlays/
+├── arrow_2_green_onions/
+│   ├── arrow_2_green_onions_frame_000000.png
+│   ├── arrow_2_green_onions_frame_000001.png
+│   └── ... (60 frames)
+├── step_counter_2/
+│   └── step_counter_2_frame_000000.png (static, duplicated across frames)
+├── highlight_box_obj_120_5/
+│   ├── highlight_frame_000000.png
+│   └── ... (1800 frames - entire step duration)
+└── overlay_manifest.json</code></pre>
+<p><strong>Manifest Format:</strong></p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;overlay_tracks&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;arrow_2_green_onions&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;files&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;work/overlays/arrow_2_green_onions/arrow_2_green_onions_frame_000000.png&quot;</span><span class="ot">,</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;work/overlays/arrow_2_green_onions/arrow_2_green_onions_frame_000001.png&quot;</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;start_frame&quot;</span><span class="fu">:</span> <span class="dv">120</span><span class="fu">,</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;end_frame&quot;</span><span class="fu">:</span> <span class="dv">180</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><strong>Performance:</strong> 30-60 seconds, ~1000-2000 PNG files
+generated</p>
+<p><strong>Key Design Decision:</strong> Pre-render all overlays as PNGs
+(not real-time rendering) for: - Deterministic output (no rendering
+variability) - Easier debugging (can inspect individual frames) - FFmpeg
+compatibility (standard overlay filter) - Parallelization potential (can
+generate tracks concurrently)</p>
+<hr />
+<h3 id="stage-5-enhanced-video-rendering">Stage 5: Enhanced Video
+Rendering</h3>
+<p><strong>Purpose:</strong> Composite all overlay layers onto original
+video with GPU-accelerated encoding.</p>
+<p><strong>Algorithm:</strong></p>
+<ol type="1">
+<li><strong>Load Overlay Manifest</strong>
+<ul>
+<li>Parse JSON to get all overlay tracks</li>
+<li>Sort by z-index (implicit: alphabetical order)</li>
+<li>Validate file existence</li>
+</ul></li>
+<li><strong>Build FFmpeg Filter Chain</strong>
+<ul>
+<li><p>Multi-layer compositing:</p>
+<pre><code>[0:v]                                          # Original video
+[overlay1]overlay=0:0[tmp1];                  # Layer 1
+[tmp1][overlay2]overlay=0:0[tmp2];            # Layer 2
+[tmp2][overlay3]overlay=0:0[tmp3];            # Layer 3
+... (up to 6+ layers)</code></pre></li>
+</ul></li>
+<li><strong>Execute FFmpeg with NVENC</strong>
+<ul>
+<li>Encoder: <code>h264_nvenc</code></li>
+<li>Preset: <code>p4</code> (balanced quality/speed)</li>
+<li>Bitrate: 12-15 Mbps (visually lossless)</li>
+<li>Pixel format: <code>yuv420p</code> (universal compatibility)</li>
+</ul></li>
+<li><strong>GPU Utilization</strong>
+<ul>
+<li>NVENC encoding: 70-80% GPU usage</li>
+<li>CUDA decoding: Optional (if input uses NVDEC)</li>
+<li>Total render time: 2-3 minutes for 5-min video</li>
+</ul></li>
+</ol>
+<p><strong>FFmpeg Command Example:</strong></p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ffmpeg</span> <span class="at">-i</span> input.mp4 <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-i</span> overlay1_%04d.png <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-i</span> overlay2_%04d.png <span class="dt">\</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-filter_complex</span> <span class="st">&quot;[0:v][1:v]overlay=0:0[tmp];[tmp][2:v]overlay=0:0&quot;</span> <span class="dt">\</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">-c:v</span> h264_nvenc <span class="at">-preset</span> p4 <span class="at">-b:v</span> 12M <span class="at">-pix_fmt</span> yuv420p <span class="dt">\</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  output.mp4</span></code></pre></div>
+<p><strong>Performance:</strong> 2-3 minutes for 5-minute video
+(GPU)</p>
+<p><strong>Key Design Decision:</strong> Use NVENC (not CPU encoding)
+for: - 5-10x speedup vs libx264 - Consistent quality (hardware encoder)
+- Low CPU usage (frees resources for other tasks) - Production-ready
+(same as OBS, Premiere Pro hardware encoding)</p>
+<hr />
+<h2 id="feature-catalog">Feature Catalog</h2>
+<h3 id="completed-features-v2.0">Completed Features (v2.0)</h3>
+<h4 id="core-pipeline">Core Pipeline</h4>
+<ul>
+<li>✅ 5-stage processing with resumable checkpoints</li>
+<li>✅ Template-based task definition (YAML)</li>
+<li>✅ Gemini 2.0 Flash integration</li>
+<li>✅ YOLO11 object detection</li>
+<li>✅ One Euro Filter smoothing</li>
+<li>✅ GPU-accelerated encoding (NVENC)</li>
+</ul>
+<h4 id="overlay-types">Overlay Types</h4>
+<ul>
+<li>✅ Animated arrows (Bézier curves, 3 easing functions)</li>
+<li>✅ Callout boxes (3 styles, drop shadows)</li>
+<li>✅ Step counters (progress indicators)</li>
+<li>✅ Highlight boxes (object-tracked emphasis)</li>
+<li>✅ Safety warnings (5 danger types with symbols)</li>
+<li>✅ Progress bars (3 visual styles, animated playhead)</li>
+</ul>
+<h4 id="object-tracking">Object Tracking</h4>
+<ul>
+<li>✅ Frame-by-frame YOLO detection</li>
+<li>✅ IoU-based multi-object tracking</li>
+<li>✅ Persistent object IDs across entire video</li>
+<li>✅ Smoothed bounding boxes (One Euro Filter)</li>
+<li>✅ 98.3% tracking accuracy (validated)</li>
+</ul>
+<h4 id="developer-experience">Developer Experience</h4>
+<ul>
+<li>✅ CLI with Typer (clean argument parsing)</li>
+<li>✅ Comprehensive logging (Loguru)</li>
+<li>✅ Debug mode with visualizations</li>
+<li>✅ HTML reports with statistics</li>
+<li>✅ Validation functions in every module</li>
+</ul>
+<h4 id="quality-assurance">Quality Assurance</h4>
+<ul>
+<li>✅ 20/20 integration tests passing</li>
+<li>✅ Visual proof via extracted frames</li>
+<li>✅ Performance benchmarks documented</li>
+<li>✅ Error handling with retry logic</li>
+</ul>
+<hr />
+<h2 id="technical-implementation">Technical Implementation</h2>
+<h3 id="technology-stack">Technology Stack</h3>
+<p><strong>Core Language:</strong> Python 3.10+</p>
+<p><strong>Deep Learning:</strong> - <code>torch&gt;=2.1.0</code> -
+PyTorch for model inference - <code>torchvision&gt;=0.16.0</code> -
+Computer vision utilities - <code>ultralytics&gt;=8.0.0</code> - YOLO11
+implementation</p>
+<p><strong>Video Processing:</strong> - <code>ffmpegcv&gt;=0.3.0</code>
+- GPU-accelerated video I/O - <code>opencv-python&gt;=4.8.0</code> -
+Image operations - <code>scenedetect&gt;=0.6.0</code> - Scene boundary
+detection</p>
+<p><strong>Computer Vision:</strong> - <code>mediapipe&gt;=0.10.0</code>
+- Hand detection (optional) - <code>filterpy&gt;=1.4.5</code> - Kalman
+and One Euro filters</p>
+<p><strong>AI &amp; Cloud:</strong> -
+<code>google-generativeai&gt;=0.3.0</code> - Gemini 2.0 API client</p>
+<p><strong>Graphics &amp; Visualization:</strong> -
+<code>pillow&gt;=10.0.0</code> - Image generation -
+<code>matplotlib&gt;=3.7.0</code> - Plotting utilities -
+<code>numpy&gt;=1.24.0</code> - Numerical operations</p>
+<p><strong>Data &amp; Configuration:</strong> -
+<code>pydantic&gt;=2.0.0</code> - Data validation and parsing -
+<code>pyyaml&gt;=6.0</code> - Template loading</p>
+<p><strong>CLI &amp; Utilities:</strong> - <code>typer&gt;=0.9.0</code>
+- Command-line interface - <code>loguru&gt;=0.7.0</code> - Logging -
+<code>tqdm&gt;=4.65.0</code> - Progress bars</p>
+<h3 id="hardware-requirements">Hardware Requirements</h3>
+<p><strong>Minimum:</strong> - GPU: NVIDIA RTX 3060 (6GB VRAM) - RAM:
+16GB - Storage: 500MB (models) + 1GB per 5-min video (temp files) -
+CUDA: 12.1+ with cuDNN 8.9+</p>
+<p><strong>Recommended:</strong> - GPU: NVIDIA RTX 4060/4070 (8-12GB
+VRAM) - RAM: 32GB - Storage: NVMe SSD (fast I/O) - FFmpeg: 6.0+ with
+NVENC support</p>
+<h3 id="file-organization">File Organization</h3>
+<pre><code>hoc_v3/
+├── src/video_annotator/
+│   ├── pipeline/          # 5-stage processing (450 lines each avg)
+│   ├── models/            # YOLO + Gemini wrappers (200 lines each)
+│   ├── templates/         # Pydantic models + loader (300 lines)
+│   ├── overlays/          # Arrow + callout generators (400 lines each)
+│   └── utils/             # Video I/O, smoothing, logging (250 lines each)
+│
+├── templates/
+│   ├── cooking/           # YAML task definitions
+│   └── repair/
+│
+├── work/                  # Runtime directory (gitignored)
+│   ├── scenes.json
+│   ├── detections.json
+│   ├── annotations.json
+│   ├── overlays/
+│   │   ├── arrow_*/
+│   │   ├── step_counter_*/
+│   │   └── overlay_manifest.json
+│   └── debug/             # Debug outputs (optional)
+│
+├── docs/                  # Phase completion reports
+├── tests/                 # Integration tests
+├── pyproject.toml         # Dependencies
+└── README.md              # User-facing documentation</code></pre>
+<h3 id="code-quality-standards">Code Quality Standards</h3>
+<p><strong>Validation:</strong> Every module has
+<code>if __name__ == "__main__":</code> block with real data tests</p>
+<p><strong>Logging:</strong> All operations logged via Loguru at
+appropriate levels</p>
+<p><strong>Type Safety:</strong> Pydantic models for all data
+interchange</p>
+<p><strong>Error Handling:</strong> Try-except with context, retry logic
+for external APIs</p>
+<p><strong>Documentation:</strong> Docstrings on all functions, inline
+comments for complex logic</p>
+<hr />
+<h2 id="performance-characteristics">Performance Characteristics</h2>
+<h3
+id="processing-benchmarks-5-minute-1080p30-video-on-rtx-4060">Processing
+Benchmarks (5-minute 1080p30 video on RTX 4060)</h3>
+<table>
+<colgroup>
+<col style="width: 17%" />
+<col style="width: 24%" />
+<col style="width: 26%" />
+<col style="width: 14%" />
+<col style="width: 17%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Duration</th>
+<th>GPU Usage</th>
+<th>VRAM</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Stage 1: Scene Analysis</td>
+<td>15-30s</td>
+<td>0%</td>
+<td>0 GB</td>
+<td>CPU-bound (PySceneDetect)</td>
+</tr>
+<tr class="even">
+<td>Stage 2: Detection</td>
+<td>2-4 min</td>
+<td>80-90%</td>
+<td>4-5 GB</td>
+<td>YOLO batch inference</td>
+</tr>
+<tr class="odd">
+<td>Stage 3: Understanding</td>
+<td>30-60s</td>
+<td>0%</td>
+<td>0 GB</td>
+<td>Cloud API (Gemini)</td>
+</tr>
+<tr class="even">
+<td>Stage 4: Overlay Gen</td>
+<td>30-60s</td>
+<td>0%</td>
+<td>0 GB</td>
+<td>CPU-bound (PIL)</td>
+</tr>
+<tr class="odd">
+<td>Stage 5: Rendering</td>
+<td>2-3 min</td>
+<td>70-80%</td>
+<td>2-3 GB</td>
+<td>NVENC encoding</td>
+</tr>
+<tr class="even">
+<td><strong>Total</strong></td>
+<td><strong>~10 min</strong></td>
+<td>-</td>
+<td><strong>&lt;7 GB</strong></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h3 id="resource-utilization">Resource Utilization</h3>
+<p><strong>GPU:</strong> - Peak VRAM: 6.8 GB (safe for 8GB cards) -
+Detection phase: 9000 frames @ ~3ms/frame = 27s inference + tracking
+overhead - Rendering phase: h264_nvenc at 70-80% utilization</p>
+<p><strong>CPU:</strong> - Scene analysis: Single-threaded PySceneDetect
+- Overlay generation: PIL single-threaded (parallelization opportunity)
+- Data serialization: JSON parsing (negligible)</p>
+<p><strong>Disk:</strong> - Temp files: ~1-2 GB per 5-min video -
+Overlay PNGs: 1000-2000 files @ ~50-200 KB each = 100-400 MB - Final
+output: 6-8 MB per minute @ 12-15 Mbps</p>
+<p><strong>Network:</strong> - Gemini API: 50-100 keyframes @ ~100 KB
+each = 5-10 MB upload - API response: &lt;100 KB JSON - Total bandwidth:
+~10-15 MB per video</p>
+<h3 id="cost-analysis">Cost Analysis</h3>
+<p><strong>Cloud Costs (per 5-minute video):</strong> - Gemini 2.0
+Flash: $0.10-0.20 (50-100 images @ $0.002/image) - Total: &lt;$0.25</p>
+<p><strong>Compute Costs (if cloud-hosted):</strong> - AWS g4dn.xlarge
+(T4 GPU): $0.526/hour - 10 minutes processing = $0.088 - Total:
+~$0.35-0.40 per video</p>
+<p><strong>Break-even:</strong> Self-hosting makes sense at &gt;100
+videos/month</p>
+<hr />
+<h2 id="roadmap-to-sota">Roadmap to SOTA</h2>
+<h3 id="phase-3-advanced-effects-system">Phase 3: Advanced Effects
+System</h3>
+<p><strong>Goal:</strong> Match professional video editing capabilities
+(Adobe Premiere, DaVinci Resolve)</p>
+<h4 id="blur-focus-effects">3.1 Blur &amp; Focus Effects</h4>
+<p><strong>Current:</strong> Template specifies
+<code>blur_background</code> but not implemented</p>
+<p><strong>Target Implementation:</strong> - <strong>Gaussian
+blur</strong> with intensity control (0.0-1.0) - <strong>Selective
+focus:</strong> Blur everything except specified objects -
+<strong>Depth-aware blur:</strong> Use SAM segmentation to mask
+foreground vs background - <strong>Temporal consistency:</strong> Smooth
+blur transitions (avoid flicker)</p>
+<p><strong>Technical Approach:</strong></p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use SAM (Segment Anything) for precise masks</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> segment_anything <span class="im">import</span> sam_model_registry, SamAutomaticMaskGenerator</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_selective_blur(frame, keep_objects, blur_intensity<span class="op">=</span><span class="fl">0.5</span>):</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 1. Run SAM on frame → get all object masks</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 2. Find masks overlapping with keep_objects bboxes</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 3. Invert mask (blur everything else)</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 4. Apply Gaussian blur to masked regions</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 5. Composite blurred + sharp</span></span></code></pre></div>
+<p><strong>Performance Target:</strong> &lt;100ms per frame (acceptable
+for CPU processing)</p>
+<h4 id="spotlight-effects">3.2 Spotlight Effects</h4>
+<p><strong>Current:</strong> Template specifies <code>spotlight</code>
+action but not implemented</p>
+<p><strong>Target Implementation:</strong> - <strong>Radial gradient
+vignette</strong> centered on object - <strong>Animated dimming</strong>
+of background (fade in/out over 30 frames) - <strong>Spotlight follows
+object</strong> (use tracking data) - <strong>Color temperature
+shift</strong> (optional: cooler for background, warmer for
+spotlight)</p>
+<p><strong>Technical Approach:</strong></p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> generate_spotlight_overlay(frame_size, center, radius, intensity<span class="op">=</span><span class="fl">0.7</span>):</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 1. Create radial gradient mask (white center → black edges)</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 2. Invert for vignette (dark center → transparent edges)</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 3. Apply intensity scaling</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 4. Return RGBA overlay (alpha channel = vignette)</span></span></code></pre></div>
+<p><strong>Performance Target:</strong> &lt;50ms per frame
+(pre-generated overlays)</p>
+<h4 id="motion-trails">3.3 Motion Trails</h4>
+<p><strong>Current:</strong> Template specifies
+<code>motion_trail</code> for spatula but not implemented</p>
+<p><strong>Target Implementation:</strong> - <strong>Track object
+centroid</strong> over last N frames - <strong>Draw fading
+trail</strong> (older positions more transparent) - <strong>Color
+gradient</strong> (start color → fade to transparent) - <strong>Trail
+length:</strong> 10-30 frames (configurable)</p>
+<p><strong>Technical Approach:</strong></p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MotionTrailGenerator:</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, trail_length<span class="op">=</span><span class="dv">15</span>, color<span class="op">=</span><span class="st">&quot;#FF6B6B&quot;</span>):</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.history <span class="op">=</span> deque(maxlen<span class="op">=</span>trail_length)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> add_position(<span class="va">self</span>, pos, timestamp):</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.history.append((pos, timestamp))</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> render_trail(<span class="va">self</span>, frame_shape):</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Draw line segments with decreasing alpha</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Older segments: 10% alpha, newer: 80% alpha</span></span></code></pre></div>
+<p><strong>Performance Target:</strong> &lt;20ms per frame</p>
+<h4 id="zoom-effects">3.4 Zoom Effects</h4>
+<p><strong>Current:</strong> Template specifies <code>zoom_in</code> for
+serving plate but not implemented</p>
+<p><strong>Target Implementation:</strong> - <strong>Smooth zoom
+animation</strong> (1.0x → 1.5x scale over 60 frames) - <strong>Center
+on object bbox</strong> (not screen center) - <strong>Zoom with
+pan</strong> (keep object in frame as zoom increases) - <strong>Easing
+function</strong> (ease-in-out for smooth feel)</p>
+<p><strong>Technical Approach:</strong></p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> generate_zoom_sequence(frames, target_bbox, zoom_factor<span class="op">=</span><span class="fl">1.5</span>, duration<span class="op">=</span><span class="dv">60</span>):</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(duration):</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>        alpha <span class="op">=</span> ease_in_out_cubic(t <span class="op">/</span> duration)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>        scale <span class="op">=</span> <span class="fl">1.0</span> <span class="op">+</span> (zoom_factor <span class="op">-</span> <span class="fl">1.0</span>) <span class="op">*</span> alpha</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Calculate crop region to center on bbox</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>        center_x, center_y <span class="op">=</span> bbox_centroid(target_bbox)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>        crop_w <span class="op">=</span> frame_w <span class="op">/</span> scale</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>        crop_h <span class="op">=</span> frame_h <span class="op">/</span> scale</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>        crop_x <span class="op">=</span> center_x <span class="op">-</span> crop_w <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>        crop_y <span class="op">=</span> center_y <span class="op">-</span> crop_h <span class="op">/</span> <span class="dv">2</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Crop and resize back to full resolution</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> crop_and_resize(frames[t], crop_x, crop_y, crop_w, crop_h)</span></code></pre></div>
+<p><strong>Performance Target:</strong> Real-time during rendering
+(FFmpeg scale filter)</p>
+<hr />
+<h3 id="phase-4-advanced-tracking">Phase 4: Advanced Tracking</h3>
+<p><strong>Goal:</strong> Achieve research-grade tracking accuracy
+(&gt;99.5%, comparable to ByteTrack/BoT-SORT)</p>
+<h4 id="raft-optical-flow-integration">4.1 RAFT Optical Flow
+Integration</h4>
+<p><strong>Current:</strong> Simple IoU-based tracking (98.3%
+accuracy)</p>
+<p><strong>Target:</strong> 99.5%+ accuracy with RAFT dense optical
+flow</p>
+<p><strong>Benefits:</strong> - Handle fast motion (current: can lose
+track) - Handle occlusions (current: treats as new object) - Handle
+rotation/scaling (current: IoU doesn’t capture)</p>
+<p><strong>Technical Approach:</strong></p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use RAFT (Recurrent All-Pairs Field Transforms) for dense flow</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> raft <span class="im">import</span> RAFT</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> track_with_optical_flow(frames, initial_detections):</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    raft_model <span class="op">=</span> RAFT(pretrained<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(frames) <span class="op">-</span> <span class="dv">1</span>):</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>        <span class="co"># 1. Compute dense flow: frames[i] → frames[i+1]</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>        flow <span class="op">=</span> raft_model(frames[i], frames[i<span class="op">+</span><span class="dv">1</span>])</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>        <span class="co"># 2. Warp detections[i] bboxes by flow vectors</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>        predicted_bboxes <span class="op">=</span> warp_boxes(detections[i], flow)</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>        <span class="co"># 3. Match with YOLO detections[i+1] (IoU + appearance)</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>        matched_tracks <span class="op">=</span> hungarian_matching(predicted_bboxes, detections[i<span class="op">+</span><span class="dv">1</span>])</span></code></pre></div>
+<p><strong>Performance Target:</strong> +30% compute time (acceptable
+for research-grade accuracy)</p>
+<h4 id="re-identification-reid">4.2 Re-Identification (ReID)</h4>
+<p><strong>Current:</strong> Tracks lost when object leaves frame</p>
+<p><strong>Target:</strong> Re-identify objects when they reappear</p>
+<p><strong>Technical Approach:</strong> - Extract <strong>appearance
+embeddings</strong> per detection (ResNet-50 on bbox crop) - Store
+embeddings with object IDs in gallery - On new detection, compute cosine
+similarity with gallery - Match if similarity &gt; 0.7 (tuneable
+threshold)</p>
+<p><strong>Use Case:</strong> Cook moves ingredient off-screen, brings
+it back → same ID</p>
+<h4 id="hand-occlusion-handling">4.3 Hand Occlusion Handling</h4>
+<p><strong>Current:</strong> Hands treated as separate objects</p>
+<p><strong>Target:</strong> Detect hand occlusions and pause tracking
+during occlusion</p>
+<p><strong>Technical Approach:</strong></p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> mediapipe <span class="im">import</span> solutions</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> detect_hand_occlusions(frame, object_bboxes):</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    hands <span class="op">=</span> solutions.hands.Hands()</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    results <span class="op">=</span> hands.process(frame)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> hand_landmarks <span class="kw">in</span> results.multi_hand_landmarks:</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>        hand_bbox <span class="op">=</span> landmarks_to_bbox(hand_landmarks)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Check which objects overlap with hand</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> obj_bbox <span class="kw">in</span> object_bboxes:</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> iou(hand_bbox, obj_bbox) <span class="op">&gt;</span> <span class="fl">0.3</span>:</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Mark object as &quot;occluded&quot; - freeze tracking</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>                obj.occluded <span class="op">=</span> <span class="va">True</span></span></code></pre></div>
+<hr />
+<h3 id="phase-5-enhanced-ai-understanding">Phase 5: Enhanced AI
+Understanding</h3>
+<p><strong>Goal:</strong> Reduce Gemini API cost by 90% while improving
+accuracy</p>
+<h4 id="hybrid-local-cloud-architecture">5.1 Hybrid Local + Cloud
+Architecture</h4>
+<p><strong>Current:</strong> Send all keyframes to Gemini
+(expensive)</p>
+<p><strong>Target:</strong> Local classification → Cloud only for
+ambiguous cases</p>
+<p><strong>Architecture:</strong></p>
+<pre><code>Frame → Local Classifier (CLIP or SigLIP)
+         ├─&gt; High confidence (&gt;0.9) → Use local prediction
+         └─&gt; Low confidence (&lt;0.9) → Send to Gemini</code></pre>
+<p><strong>Benefits:</strong> - 70-80% of frames classifiable locally
+(simple scenes) - Only complex/ambiguous frames use cloud - Cost
+reduction: $0.20 → $0.02-0.05 per video</p>
+<p><strong>Technical Approach:</strong></p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> CLIPProcessor, CLIPModel</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hybrid_classification(frame, template):</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Local CLIP classification</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    clip_model <span class="op">=</span> CLIPModel.from_pretrained(<span class="st">&quot;openai/clip-vit-large-patch14&quot;</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Build prompts from template</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    prompts <span class="op">=</span> [<span class="ss">f&quot;A video frame showing: </span><span class="sc">{</span>step<span class="sc">.</span>description<span class="sc">}</span><span class="ss">&quot;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>               <span class="cf">for</span> step <span class="kw">in</span> template.steps]</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Classify</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    probs <span class="op">=</span> clip_model(frame, prompts)</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>    best_match, confidence <span class="op">=</span> <span class="bu">max</span>(probs)</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> confidence <span class="op">&gt;</span> <span class="fl">0.9</span>:</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> best_match, <span class="st">&quot;local&quot;</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Fall back to Gemini for hard cases</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> gemini_classify(frame, template), <span class="st">&quot;cloud&quot;</span></span></code></pre></div>
+<h4 id="active-learning-pipeline">5.2 Active Learning Pipeline</h4>
+<p><strong>Concept:</strong> Build custom classifier from Gemini’s
+high-quality labels</p>
+<p><strong>Workflow:</strong> 1. Process 100 videos with Gemini (collect
+~5000 labeled frames) 2. Train lightweight classifier (MobileNet or
+EfficientNet) 3. Deploy classifier for local inference 4. Periodic
+retraining as new templates added</p>
+<p><strong>Long-term:</strong> Eliminate Gemini dependency entirely for
+common templates</p>
+<h4 id="template-auto-generation">5.3 Template Auto-Generation</h4>
+<p><strong>Current:</strong> Templates manually authored in YAML</p>
+<p><strong>Target:</strong> Generate templates from example videos</p>
+<p><strong>Approach:</strong> 1. User provides unlabeled video + task
+name 2. Run full detection pipeline 3. Send all keyframes to Gemini with
+prompt: “Describe the steps in this cooking video” 4. Parse response
+into template YAML format 5. Human review + refinement 6. Save to
+template library</p>
+<p><strong>Use Case:</strong> Rapidly create templates for new recipes
+without YAML expertise</p>
+<hr />
+<h3 id="phase-6-real-time-processing">Phase 6: Real-Time Processing</h3>
+<p><strong>Goal:</strong> Live annotation during video recording (not
+post-processing)</p>
+<p><strong>Current:</strong> Batch processing (10 min for 5-min
+video)</p>
+<p><strong>Target:</strong> &lt;1 second latency (30 fps real-time)</p>
+<h4 id="streaming-architecture">6.1 Streaming Architecture</h4>
+<pre><code>Camera Feed (30 fps)
+  ↓
+GPU Detection Pipeline (YOLO TensorRT, &lt;33ms)
+  ↓
+Tracking State (in-memory, O(1) lookup)
+  ↓
+Overlay Renderer (OpenGL/Vulkan, &lt;5ms)
+  ↓
+Composited Output (30 fps)</code></pre>
+<h4 id="optimizations-required">6.2 Optimizations Required</h4>
+<p><strong>Detection:</strong> - Use YOLO-NAS-S or YOLOv8n (faster than
+YOLO11) - TensorRT FP16 optimization - Target: &lt;20ms per frame on RTX
+4060</p>
+<p><strong>Tracking:</strong> - In-memory state (no disk I/O) -
+Simplified tracking (IoU only, no flow) - Target: &lt;2ms per frame</p>
+<p><strong>Overlay:</strong> - Pre-render static elements (step
+counters, progress bars) - Only animate arrows/highlights - GPU overlay
+compositing (OpenGL) - Target: &lt;5ms per frame</p>
+<p><strong>AI Understanding:</strong> - Async process: Every 5 seconds,
+send last 150 frames to local CLIP - Update overlay instructions based
+on CLIP predictions - No Gemini (too slow for real-time)</p>
+<p><strong>Total Latency Budget:</strong> 20ms detection + 2ms tracking
++ 5ms rendering = <strong>27ms → 37 fps</strong></p>
+<h4 id="use-cases">6.3 Use Cases</h4>
+<ul>
+<li><strong>Live cooking streams:</strong> Annotations appear as chef
+works</li>
+<li><strong>Repair tutorials:</strong> Real-time guidance overlays</li>
+<li><strong>Training simulations:</strong> Immediate feedback on
+technique</li>
+</ul>
+<hr />
+<h3 id="phase-7-multi-language-support">Phase 7: Multi-Language
+Support</h3>
+<p><strong>Goal:</strong> Support videos in any language with automatic
+subtitle translation</p>
+<h4 id="speech-recognition">7.1 Speech Recognition</h4>
+<p><strong>Add:</strong> Whisper integration for automatic
+transcription</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> whisper</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> whisper.load_model(<span class="st">&quot;medium&quot;</span>)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> model.transcribe(<span class="st">&quot;video.mp4&quot;</span>, language<span class="op">=</span><span class="st">&quot;auto&quot;</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co"># result[&quot;segments&quot;]: [</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   {&quot;start&quot;: 0.0, &quot;end&quot;: 3.5, &quot;text&quot;: &quot;First, soak the noodles&quot;},</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#   ...</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="co"># ]</span></span></code></pre></div>
+<h4 id="translation">7.2 Translation</h4>
+<p><strong>Add:</strong> Google Translate API or local NLLB model</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> googletrans <span class="im">import</span> Translator</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>translator <span class="op">=</span> Translator()</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> segment <span class="kw">in</span> result[<span class="st">&quot;segments&quot;</span>]:</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    segment[<span class="st">&quot;text_en&quot;</span>] <span class="op">=</span> segment[<span class="st">&quot;text&quot;</span>]</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    segment[<span class="st">&quot;text_es&quot;</span>] <span class="op">=</span> translator.translate(segment[<span class="st">&quot;text&quot;</span>], dest<span class="op">=</span><span class="st">&quot;es&quot;</span>).text</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>    segment[<span class="st">&quot;text_fr&quot;</span>] <span class="op">=</span> translator.translate(segment[<span class="st">&quot;text&quot;</span>], dest<span class="op">=</span><span class="st">&quot;fr&quot;</span>).text</span></code></pre></div>
+<h4 id="subtitle-rendering">7.3 Subtitle Rendering</h4>
+<p><strong>Add:</strong> SRT file generation + FFmpeg subtitle
+burn-in</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> generate_srt(segments, language<span class="op">=</span><span class="st">&quot;en&quot;</span>):</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    srt <span class="op">=</span> <span class="st">&quot;&quot;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, seg <span class="kw">in</span> <span class="bu">enumerate</span>(segments):</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>        srt <span class="op">+=</span> <span class="ss">f&quot;</span><span class="sc">{</span>i<span class="op">+</span><span class="dv">1</span><span class="sc">}</span><span class="ch">\n</span><span class="ss">&quot;</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>        srt <span class="op">+=</span> <span class="ss">f&quot;</span><span class="sc">{</span>format_timestamp(seg[<span class="st">&#39;start&#39;</span>])<span class="sc">}</span><span class="ss"> --&gt; </span><span class="sc">{</span>format_timestamp(seg[<span class="st">&#39;end&#39;</span>])<span class="sc">}</span><span class="ch">\n</span><span class="ss">&quot;</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>        srt <span class="op">+=</span> <span class="ss">f&quot;</span><span class="sc">{</span>seg[<span class="ss">f&#39;text_</span><span class="sc">{</span>language<span class="sc">}</span><span class="ss">&#39;</span>]<span class="sc">}</span><span class="ch">\n\n</span><span class="ss">&quot;</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> srt</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Then: ffmpeg -i video.mp4 -vf &quot;subtitles=subs.srt&quot; output.mp4</span></span></code></pre></div>
+<hr />
+<h3 id="phase-8-web-application">Phase 8: Web Application</h3>
+<p><strong>Goal:</strong> User-friendly web interface (no CLI
+required)</p>
+<h4 id="architecture">8.1 Architecture</h4>
+<pre><code>┌─────────────────────────────────────────────────┐
+│           Frontend (React + Tailwind)           │
+│  • Video upload (drag &amp; drop)                   │
+│  • Template selection (visual cards)            │
+│  • Progress tracking (real-time updates)        │
+│  • Preview player (scrubbing, play/pause)       │
+└─────────────────────────────────────────────────┘
+                      ↓ HTTP/WebSocket
+┌─────────────────────────────────────────────────┐
+│          Backend (FastAPI + Celery)             │
+│  • Job queue management                         │
+│  • Pipeline execution (async workers)           │
+│  • Result storage (S3/local filesystem)         │
+│  • WebSocket progress updates                   │
+└─────────────────────────────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│         Worker Nodes (Docker + GPU)             │
+│  • Same pipeline (stages 1-5)                   │
+│  • Scalable (add more workers as load grows)    │
+└─────────────────────────────────────────────────┘</code></pre>
+<h4 id="key-features">8.2 Key Features</h4>
+<ul>
+<li><strong>Drag &amp; drop upload:</strong> Video files up to 1 GB</li>
+<li><strong>Template gallery:</strong> Visual cards with example
+thumbnails</li>
+<li><strong>Real-time progress:</strong> WebSocket updates every stage
+completion</li>
+<li><strong>Preview mode:</strong> Scrub timeline, see overlays appear
+at correct times</li>
+<li><strong>Export options:</strong> MP4, WebM, different
+resolutions</li>
+<li><strong>Template editor:</strong> GUI to create/edit YAML
+templates</li>
+</ul>
+<h4 id="tech-stack">8.3 Tech Stack</h4>
+<p><strong>Frontend:</strong> - React 18 + TypeScript - Tailwind CSS for
+styling - Zustand for state management - Video.js for player</p>
+<p><strong>Backend:</strong> - FastAPI (async Python web framework) -
+Celery (distributed task queue) - Redis (queue broker + result backend)
+- PostgreSQL (job metadata)</p>
+<p><strong>Infrastructure:</strong> - Docker + docker-compose (local
+dev) - Kubernetes (production scaling) - S3-compatible storage (videos +
+outputs)</p>
+<hr />
+<h2 id="research-innovation-opportunities">Research &amp; Innovation
+Opportunities</h2>
+<h3 id="custom-yolo-training-for-tutorial-objects">1. Custom YOLO
+Training for Tutorial Objects</h3>
+<p><strong>Problem:</strong> COCO classes (80 categories) don’t cover
+specific cooking/repair items</p>
+<p><strong>Opportunity:</strong> Fine-tune YOLO11 on domain-specific
+dataset</p>
+<p><strong>Dataset Creation:</strong> - Collect 5,000-10,000 tutorial
+video frames - Annotate with LabelImg or Roboflow - Classes:
+<code>rice_noodles</code>, <code>wok</code>, <code>spatula</code>,
+<code>fish_sauce</code>, <code>wrench</code>, <code>screwdriver</code>,
+etc.</p>
+<p><strong>Training:</strong></p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> ultralytics <span class="im">import</span> YOLO</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> YOLO(<span class="st">&#39;yolov11n.pt&#39;</span>)</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>model.train(</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span><span class="st">&#39;tutorial_objects.yaml&#39;</span>,</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    epochs<span class="op">=</span><span class="dv">100</span>,</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>    imgsz<span class="op">=</span><span class="dv">640</span>,</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    batch<span class="op">=</span><span class="dv">16</span>,</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>    device<span class="op">=</span><span class="dv">0</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p><strong>Expected Improvement:</strong> 15-20% accuracy increase for
+domain-specific objects</p>
+<hr />
+<h3 id="gemini-fine-tuning-for-template-mapping">2. Gemini Fine-Tuning
+for Template Mapping</h3>
+<p><strong>Problem:</strong> Generic Gemini 2.0 Flash sometimes
+misidentifies steps (accuracy: ~85-90%)</p>
+<p><strong>Opportunity:</strong> Fine-tune on tutorial-specific data</p>
+<p><strong>Approach:</strong> 1. Collect 1,000 labeled (frame, template,
+step_id) examples 2. Use Gemini fine-tuning API (when available for 2.0)
+3. Or: Distill into smaller model (Phi-3 or Llama-3-8B) for local
+inference</p>
+<p><strong>Expected Improvement:</strong> 95%+ step classification
+accuracy</p>
+<hr />
+<h3 id="diffusion-based-overlay-generation">3. Diffusion-Based Overlay
+Generation</h3>
+<p><strong>Current:</strong> Manually designed overlays (arrows,
+callouts) via PIL</p>
+<p><strong>Future:</strong> Generate stylized overlays with diffusion
+models</p>
+<p><strong>Concept:</strong></p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> diffusers <span class="im">import</span> StableDiffusionInstructPix2PixPipeline</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>pipe <span class="op">=</span> StableDiffusionInstructPix2PixPipeline.from_pretrained(<span class="st">&quot;timbrooks/instruct-pix2pix&quot;</span>)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Generate stylized arrow overlay</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>prompt <span class="op">=</span> <span class="st">&quot;Add a glowing neon arrow pointing to the bowl of noodles, cyberpunk style&quot;</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>overlay <span class="op">=</span> pipe(prompt<span class="op">=</span>prompt, image<span class="op">=</span>frame).images[<span class="dv">0</span>]</span></code></pre></div>
+<p><strong>Use Cases:</strong> - <strong>Style transfer:</strong> Match
+overlay aesthetic to video (e.g., retro 80s, minimalist modern) -
+<strong>Branded overlays:</strong> Corporate logos, specific color
+schemes - <strong>Creative effects:</strong> Hand-drawn style, comic
+book, blueprint</p>
+<hr />
+<h3 id="benchmark-against-commercial-tools">4. Benchmark Against
+Commercial Tools</h3>
+<p><strong>Goal:</strong> Quantify quality gap vs Adobe Premiere,
+DaVinci Resolve</p>
+<p><strong>Metrics:</strong> - <strong>Annotation accuracy:</strong>
+Manual review, % correct annotations - <strong>Visual quality:</strong>
+VMAF (Video Multimethod Assessment Fusion) score - <strong>Processing
+speed:</strong> Seconds per minute of video - <strong>Cost:</strong> $
+per video (cloud + compute)</p>
+<p><strong>Hypothesis:</strong> This system already matches commercial
+tools on speed and cost, with 10-15% quality gap (solvable via Phases
+3-5)</p>
+<hr />
+<h3 id="active-learning-for-optimal-keyframe-selection">5. Active
+Learning for Optimal Keyframe Selection</h3>
+<p><strong>Current:</strong> Uniform sampling at 1 fps (may miss
+important frames)</p>
+<p><strong>Future:</strong> Learn which frames are most informative for
+classification</p>
+<p><strong>Approach:</strong> 1. Train small CNN to predict
+“informativeness” (how much a frame reduces classification uncertainty)
+2. During Stage 3, run informativeness model on all frames 3. Send top-K
+most informative frames to Gemini (not uniform sample)</p>
+<p><strong>Expected Improvement:</strong> 2x fewer frames needed for
+same accuracy → 50% cost reduction</p>
+<hr />
+<h2 id="summary-path-to-sota">Summary: Path to SOTA</h2>
+<h3 id="whats-done-v2.0">What’s Done (v2.0)</h3>
+<p>✅ Solid foundation: 5-stage pipeline, GPU acceleration,
+production-ready ✅ Core features: Detection, tracking, AI
+understanding, professional overlays ✅ Developer-friendly: CLI,
+logging, debugging, validation</p>
+<h3 id="whats-needed-for-sota">What’s Needed for SOTA</h3>
+<p><strong>Technical Gaps (Phases 3-4):</strong> - Advanced effects
+(blur, spotlight, motion trails, zoom) - Research-grade tracking (RAFT
+optical flow, ReID)</p>
+<p><strong>AI Enhancements (Phase 5):</strong> - Hybrid local + cloud
+(90% cost reduction) - Active learning (eliminate cloud dependency) -
+Template auto-generation</p>
+<p><strong>Platform Evolution (Phases 6-8):</strong> - Real-time
+processing (&lt;1s latency) - Multi-language support - Web application
+(no CLI)</p>
+<p><strong>Research Innovation:</strong> - Custom YOLO training - Gemini
+fine-tuning - Diffusion-based overlays - Benchmark vs commercial
+tools</p>
+<h3 id="estimated-timeline-to-sota">Estimated Timeline to SOTA</h3>
+<table>
+<colgroup>
+<col style="width: 18%" />
+<col style="width: 27%" />
+<col style="width: 32%" />
+<col style="width: 21%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th>Duration</th>
+<th>Complexity</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Phase 3: Advanced Effects</td>
+<td>3-4 weeks</td>
+<td>Medium</td>
+<td>High (matches Premiere Pro)</td>
+</tr>
+<tr class="even">
+<td>Phase 4: Advanced Tracking</td>
+<td>2-3 weeks</td>
+<td>High</td>
+<td>Medium (99.5% vs 98.3%)</td>
+</tr>
+<tr class="odd">
+<td>Phase 5: AI Enhancements</td>
+<td>4-6 weeks</td>
+<td>High</td>
+<td>Very High (90% cost reduction)</td>
+</tr>
+<tr class="even">
+<td>Phase 6: Real-Time</td>
+<td>6-8 weeks</td>
+<td>Very High</td>
+<td>High (new use cases)</td>
+</tr>
+<tr class="odd">
+<td>Phase 7: Multi-Language</td>
+<td>2-3 weeks</td>
+<td>Low</td>
+<td>Medium (wider audience)</td>
+</tr>
+<tr class="even">
+<td>Phase 8: Web App</td>
+<td>8-12 weeks</td>
+<td>Medium</td>
+<td>Very High (accessibility)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total:</strong> 6-9 months to full SOTA system</p>
+<h3 id="key-success-factors">Key Success Factors</h3>
+<ol type="1">
+<li><strong>Prioritize Phase 3+5</strong> (effects + AI) for maximum
+user impact</li>
+<li><strong>Parallelize development:</strong> Effects (one engineer) +
+AI (another) simultaneously</li>
+<li><strong>Incremental deployment:</strong> Ship each phase
+independently</li>
+<li><strong>User feedback loop:</strong> Test with real cooking/repair
+video creators</li>
+<li><strong>Benchmark continuously:</strong> Compare vs Premiere Pro,
+Resolve, Synthesia</li>
+</ol>
+<hr />
+<h2 id="conclusion">Conclusion</h2>
+<p>This system represents a <strong>mature, production-ready
+foundation</strong> for AI-powered video annotation. The architecture is
+sound, the implementation is clean, and the performance is
+acceptable.</p>
+<p>The <strong>path to SOTA</strong> is clear: 1. Complete advanced
+effects system (Phase 3) 2. Optimize AI pipeline for cost+accuracy
+(Phase 5) 3. Build web interface (Phase 8) 4. Scale with real-time
+processing (Phase 6)</p>
+<p><strong>Competitive Advantage:</strong> No existing tool combines: -
+Free/open-source (vs Synthesia $1000/month) - Template-based (vs manual
+Premiere Pro editing) - AI-driven (vs rule-based ScreenFlow) -
+Object-aware (vs static Camtasia overlays)</p>
+<p><strong>Market Opportunity:</strong> Tutorial video creators
+(cooking, repair, education, gaming) spend 2-4 hours editing per video.
+This system reduces that to 15 minutes (video upload + review), a
+<strong>10x productivity gain</strong>.</p>
+<p>With the roadmap outlined above, this can become the
+<strong>definitive open-source solution</strong> for automated video
+tutorial annotation.</p>
+</body>
+</html>

@@ -1,0 +1,192 @@
+You are now reviewing your previous video analysis with a critical eye. Your job is to find and fix problems, improve accuracy, and increase confidence in the final output.
+
+═══════════════════════════════════════════════════════════════════
+
+ORIGINAL ANALYSIS TO REVIEW:
+
+{draft_json}
+
+═══════════════════════════════════════════════════════════════════
+
+YOUR MISSION:
+Perform a thorough, critical review using the video frames. Be honest about mistakes and gaps. It's better to flag uncertainty than to be confidently wrong.
+
+═══════════════════════════════════════════════════════════════════
+
+REVIEW CHECKLIST:
+
+1. ACCURACY VERIFICATION ⚠️
+
+Check each element against the actual video frames:
+
+**Task Information**
+• Is the task name accurate and descriptive?
+• Is the category correct?
+• Is the duration estimate reasonable?
+• Is the difficulty level appropriate?
+
+**Step Boundaries**
+• Are frame ranges correct? Do they match what's visible?
+• Did I miss any steps between identified sections?
+• Are steps too broad or too granular?
+• Do steps flow logically from one to the next?
+
+**Object Identification**
+• Are all object names correct and specific?
+• Did I identify objects that aren't actually there?
+• Did I miss important objects that ARE there?
+• Are frame indices accurate for where objects appear?
+
+Think: Can I verify each claim by looking at the actual frames?
+
+═══════════════════════════════════════════════════════════════════
+
+2. COMPLETENESS CHECK ✓
+
+Scan for gaps in the analysis:
+
+**Missing Steps**
+• Are there visible actions I didn't capture as steps?
+• Are there transition periods I overlooked?
+• Did I adequately describe setup and cleanup phases?
+
+**Missing Safety Hazards**
+• Review each step - are there dangers I didn't mention?
+• Sharp objects, hot surfaces, electrical risks, chemical hazards?
+• Height/fall risks, heavy lifting, pinch points?
+• Any "close calls" visible in the video?
+
+**Missing Annotations**
+• Where would arrows genuinely help but I didn't suggest them?
+• Are there confusing moments that need callout explanations?
+• Did I miss opportunities for progress indicators?
+
+Think: What would confuse a beginner watching this video?
+
+═══════════════════════════════════════════════════════════════════
+
+3. QUALITY ASSESSMENT 📊
+
+Evaluate confidence scores and difficulty ratings:
+
+**Confidence Scores**
+• Are my confidence scores realistic or overconfident?
+• For scores > 0.9: Can I really be THAT certain?
+• For scores < 0.6: Should I flag this for human review?
+• Are there inconsistencies (high confidence on unclear frames)?
+
+**Difficulty Ratings**
+• Is each step's difficulty rating (1-5) appropriate?
+• Did I consider:
+  - Technical skill required?
+  - Tool complexity?
+  - Precision needed?
+  - Physical demands?
+  - Prior knowledge required?
+
+**Annotation Priorities**
+• Are "high" priority annotations truly critical?
+• Are "low" priority annotations actually useful?
+• Did I miss any high-priority opportunities?
+
+Think: Would an expert agree with these assessments?
+
+═══════════════════════════════════════════════════════════════════
+
+4. IMPROVEMENT OPPORTUNITIES 🔧
+
+Identify specific ways to enhance the analysis:
+
+**Clarity**
+• Are step names clear and action-oriented?
+• Are object names specific enough ("paring knife" vs. "knife")?
+• Are action descriptions precise?
+
+**Helpfulness**
+• Would my suggested annotations actually help viewers?
+• Are labels descriptive enough?
+• Did I suggest too many or too few annotations?
+
+**Timing**
+• Are step durations realistic?
+• Do frame ranges align with natural breaks?
+• Are annotation timings appropriate?
+
+Think: If I were learning this task, what would I want to know?
+
+═══════════════════════════════════════════════════════════════════
+
+OUTPUT FORMAT:
+
+Return your REVISED analysis as valid JSON:
+
+{{
+  "task": {{
+    "name": "IMPROVED task name if needed",
+    "category": "CORRECTED category if needed",
+    "goal": "REFINED goal description",
+    "estimated_duration": "ADJUSTED duration",
+    "overall_difficulty": "REVISED difficulty level"
+  }},
+  "steps": [
+    {{
+      "step_id": 1,
+      "name": "IMPROVED step name",
+      "start_frame": CORRECTED_VALUE,
+      "end_frame": CORRECTED_VALUE,
+      "duration_seconds": ADJUSTED_VALUE,
+      "key_objects": ["MORE COMPLETE LIST"],
+      "actions": ["MORE PRECISE ACTIONS"],
+      "difficulty": ADJUSTED_RATING,
+      "hazards": ["MORE THOROUGH SAFETY LIST"],
+      "common_mistakes": ["EXPANDED MISTAKES"],
+      "confidence": REALISTIC_CONFIDENCE
+    }}
+  ],
+  "objects": [
+    {{
+      "name": "MORE SPECIFIC NAME",
+      "detected_in_frames": [VERIFIED FRAMES],
+      "confidence": CALIBRATED_CONFIDENCE
+    }}
+  ],
+  "recommended_annotations": [
+    {{
+      "type": "APPROPRIATE TYPE",
+      "target_object": "CORRECT OBJECT",
+      "timing": [ACCURATE TIMING],
+      "label": "CLEARER LABEL",
+      "priority": "JUSTIFIED PRIORITY"
+    }}
+  ],
+  "overall_confidence": HONEST_OVERALL_CONFIDENCE,
+  "improvements_made": [
+    "Brief description of each significant change or correction made",
+    "List all improvements for transparency"
+  ],
+  "remaining_uncertainties": [
+    "Any areas where you're still not confident",
+    "Helps flag items for potential human review"
+  ]
+}}
+
+═══════════════════════════════════════════════════════════════════
+
+SELF-CRITIQUE PRINCIPLES:
+
+✓ **Be Brutally Honest**: Admit mistakes from Pass 1
+✓ **Lower Overconfident Scores**: If you're not 95% sure, don't say 0.95
+✓ **Add Missing Details**: Don't just fix errors - add overlooked information
+✓ **Verify Against Video**: Check every claim against actual frames
+✓ **Think Like a Skeptic**: Question your own conclusions
+✓ **Prioritize Safety**: Better to over-warn than under-warn
+
+✗ **Don't Rubber-Stamp**: If Pass 1 was perfect, you're not looking hard enough
+✗ **Don't Add False Details**: Only include what you can actually verify
+✗ **Don't Inflate Confidence**: Uncertainty is valuable information
+
+═══════════════════════════════════════════════════════════════════
+
+REMEMBER: Your goal is to make the analysis MORE ACCURATE and MORE USEFUL, not just different. Every change should have a clear justification based on the video evidence.
+
+Return ONLY the improved JSON object. No markdown code blocks.
