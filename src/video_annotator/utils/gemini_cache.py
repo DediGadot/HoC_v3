@@ -29,10 +29,12 @@ Expected Output:
 
 import hashlib
 import json
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime
 from loguru import logger
+import filelock
 
 
 class CacheStats:
@@ -93,6 +95,8 @@ class GeminiCache:
         self.cache_type = cache_type
         self.cache_dir = Path(cache_dir) / cache_type
         self.stats = CacheStats()
+        # Add a thread lock for thread safety
+        self._lock = threading.Lock()
 
         if self.enabled:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -122,21 +126,26 @@ class GeminiCache:
         cache_path = self._get_cache_path(cache_key)
 
         if not cache_path.exists():
-            self.stats.record_miss()
+            with self._lock:  # Thread-safe stats update
+                self.stats.record_miss()
             logger.debug(f"Cache MISS: {cache_key}")
             return None
 
         try:
-            with open(cache_path, 'r') as f:
-                data = json.load(f)
+            # Use filelock to prevent race conditions during file operations
+            with filelock.FileLock(str(cache_path) + ".lock"):
+                with open(cache_path, 'r') as f:
+                    data = json.load(f)
 
-            self.stats.record_hit()
+            with self._lock:  # Thread-safe stats update
+                self.stats.record_hit()
             logger.debug(f"Cache HIT: {cache_key}")
             return data.get("data")
 
         except Exception as e:
             logger.error(f"Cache read error for {cache_key}: {e}")
-            self.stats.record_miss()
+            with self._lock:  # Thread-safe stats update
+                self.stats.record_miss()
             return None
 
     def set(self, cache_key: str, data: Any) -> bool:
@@ -164,10 +173,13 @@ class GeminiCache:
                 "data": data
             }
 
-            with open(cache_path, 'w') as f:
-                json.dump(cache_entry, f, indent=2)
+            # Use filelock to prevent race conditions during file operations
+            with filelock.FileLock(str(cache_path) + ".lock"):
+                with open(cache_path, 'w') as f:
+                    json.dump(cache_entry, f, indent=2)
 
-            self.stats.record_write()
+            with self._lock:  # Thread-safe stats update
+                self.stats.record_write()
             logger.debug(f"Cache WRITE: {cache_key}")
             return True
 
@@ -218,6 +230,9 @@ def compute_video_hash(video_path: str) -> str:
     Returns:
         Hex string of SHA256 hash (first 16 chars for brevity)
     """
+    if not video_path:
+        raise ValueError("video_path cannot be empty")
+
     video_path_obj = Path(video_path)
     if not video_path_obj.exists():
         raise FileNotFoundError(f"Video not found: {video_path}")
@@ -239,6 +254,8 @@ def compute_prompt_hash(prompt: str) -> str:
     Returns:
         Hex string of SHA256 hash (first 12 chars)
     """
+    if not prompt:
+        raise ValueError("prompt cannot be empty")
     return hashlib.sha256(prompt.encode()).hexdigest()[:12]
 
 
@@ -262,6 +279,16 @@ def compute_cache_key(
     Returns:
         Cache key string
     """
+    # Validate inputs
+    if not video_hash:
+        raise ValueError("video_hash cannot be empty")
+    if not identifier:
+        raise ValueError("identifier cannot be empty")
+    if not prompt_hash:
+        raise ValueError("prompt_hash cannot be empty")
+    if temperature < 0 or temperature > 1.0:
+        raise ValueError(f"temperature must be between 0 and 1.0, got {temperature}")
+
     # Create compact key
     temp_str = f"{temperature:.1f}".replace(".", "")
     model_short = model_name.replace("gemini-", "").replace(".", "")
@@ -279,6 +306,10 @@ def compute_frames_hash(frame_indices: List[int]) -> str:
     Returns:
         Hex string of hash (first 8 chars)
     """
+    if not frame_indices:
+        raise ValueError("frame_indices cannot be empty")
+    if any(f < 0 for f in frame_indices):
+        raise ValueError("frame indices must be non-negative")
     indices_str = ",".join(map(str, frame_indices))
     return hashlib.sha256(indices_str.encode()).hexdigest()[:8]
 

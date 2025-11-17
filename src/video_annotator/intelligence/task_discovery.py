@@ -65,24 +65,42 @@ class TaskStructure(BaseModel):
     objects: List[DiscoveredObject] = Field(default_factory=list, description="All detected objects")
     recommended_annotations: List[RecommendedAnnotation] = Field(default_factory=list, description="Suggested overlays")
     overall_confidence: float = Field(..., ge=0.0, le=1.0, description="Overall analysis confidence")
+    user_intent: Optional[str] = Field(None, description="User's stated goal or intent for learning this task")
 
 
-def build_discovery_prompt(num_frames: int, frame_indices: List[int]) -> str:
+def build_discovery_prompt(num_frames: int, frame_indices: List[int], user_intent: Optional[str] = None) -> str:
     """
     Build chain-of-thought prompt for zero-template task discovery.
 
     Args:
         num_frames: Number of frames being analyzed
         frame_indices: Frame numbers for provided frames
+        user_intent: Optional user goal/intent to tailor analysis
 
     Returns:
         str: Formatted discovery prompt
 
     Note:
         Uses chain-of-thought reasoning to guide VLM through discovery process.
+        If user_intent is provided, analysis is tailored to help achieve that specific goal.
     """
-    prompt = f"""You are an expert video instructor analyzer. Analyze this instructional video WITHOUT any predefined templates.
+    # Build USER GOAL section if intent provided
+    user_goal_section = ""
+    if user_intent:
+        user_goal_section = f"""
+=== USER GOAL ===
+The user stated: "{user_intent}"
 
+IMPORTANT: Tailor your entire analysis to help the user achieve this specific outcome.
+- Focus on elements that directly support their stated intention
+- Prioritize steps and techniques that are critical to their goal
+- Highlight quality indicators or success criteria relevant to their objective
+- Adjust difficulty assessment and recommendations based on their goal sophistication
+
+"""
+
+    prompt = f"""You are an expert video instructor analyzer. Analyze this instructional video WITHOUT any predefined templates.
+{user_goal_section}
 VIDEO CONTEXT:
 - Total frames analyzed: {num_frames}
 - Frame indices span: {frame_indices[0]} to {frame_indices[-1]}
@@ -193,7 +211,8 @@ Return ONLY the JSON object, no additional text."""
 def discover_task_structure(
     frames: List[np.ndarray],
     frame_indices: List[int],
-    gemini_client: Any
+    gemini_client: Any,
+    user_intent: Optional[str] = None
 ) -> TaskStructure:
     """
     Automatically discover task structure from video frames without templates.
@@ -206,6 +225,7 @@ def discover_task_structure(
         frames: List of video frames as numpy arrays (RGB)
         frame_indices: Frame numbers corresponding to each frame
         gemini_client: Initialized GeminiClient instance
+        user_intent: Optional user goal/intent to tailor analysis
 
     Returns:
         TaskStructure: Discovered task with steps, objects, and annotations
@@ -225,9 +245,11 @@ def discover_task_structure(
     """
     logger.info(f"Discovering task structure from {len(frames)} frames")
     logger.info(f"Frame range: {frame_indices[0]} to {frame_indices[-1]}")
+    if user_intent:
+        logger.info(f"🎯 User intent: \"{user_intent}\"")
 
-    # Build discovery prompt
-    prompt = build_discovery_prompt(len(frames), frame_indices)
+    # Build discovery prompt with user intent
+    prompt = build_discovery_prompt(len(frames), frame_indices, user_intent=user_intent)
     logger.debug(f"Prompt built ({len(prompt)} characters)")
 
     # Call Gemini 2.5 with thinking mode for complex reasoning
@@ -236,7 +258,7 @@ def discover_task_structure(
         response = gemini_client.analyze_multimodal(
             frames=frames,
             prompt=prompt,
-            temperature=0.7  # Allow some creativity for discovery
+            temperature=0.3  # Reduced from 0.7 for more consistent step counts (professional mode requirement)
         )
 
         logger.success("Task discovery response received")
@@ -244,6 +266,10 @@ def discover_task_structure(
 
         # Parse into TaskStructure model
         task_structure = TaskStructure(**response)
+
+        # Add user_intent to the task structure if provided
+        if user_intent:
+            task_structure.user_intent = user_intent
 
         logger.success(
             f"Task discovered: {task_structure.task.get('name', 'Unknown')} "

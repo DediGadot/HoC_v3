@@ -171,19 +171,14 @@ class GeminiClient:
         # Build prompt
         prompt = self._build_prompt(template, frame_indices)
 
-        # Convert frames to PIL Images
+        # Convert frames to PIL Images (ensure RGB ordering)
         pil_images = []
         for i, frame in enumerate(frames):
-            # Convert BGR to RGB if needed (OpenCV uses BGR)
-            if frame.shape[2] == 3:
-                # Assume RGB if from ffmpegcv, BGR if from cv2
-                # For safety, check if image looks correct
-                img = Image.fromarray(frame)
-            else:
-                logger.warning(f"Frame {i} has unexpected shape: {frame.shape}")
-                img = Image.fromarray(frame[:, :, :3])
-
-            pil_images.append(img)
+            try:
+                pil_images.append(self._frame_to_pil_image(frame))
+            except Exception as exc:
+                logger.warning(f"Frame {i} conversion failed ({exc}), attempting fallback")
+                pil_images.append(Image.fromarray(frame[:, :, :3]))
 
         # Retry loop
         for attempt in range(max_retries):
@@ -252,15 +247,14 @@ class GeminiClient:
         logger.info(f"Analyzing {len(frames)} frames with custom prompt")
         logger.info(f"Temperature: {temperature}, Thinking mode: {self.use_thinking_mode}")
 
-        # Convert frames to PIL Images
+        # Convert frames to PIL Images (ensure RGB ordering)
         pil_images = []
         for i, frame in enumerate(frames):
-            if frame.shape[2] == 3:
-                img = Image.fromarray(frame)
-            else:
-                logger.warning(f"Frame {i} has unexpected shape: {frame.shape}")
-                img = Image.fromarray(frame[:, :, :3])
-            pil_images.append(img)
+            try:
+                pil_images.append(self._frame_to_pil_image(frame))
+            except Exception as exc:
+                logger.warning(f"Frame {i} conversion failed ({exc}), attempting fallback")
+                pil_images.append(Image.fromarray(frame[:, :, :3]))
 
         # Build generation config
         generation_config = {
@@ -519,6 +513,24 @@ Return ONLY the JSON object, no additional text."""
         )
 
         return analysis
+
+    @staticmethod
+    def _frame_to_pil_image(frame: np.ndarray) -> Image.Image:
+        """
+        Convert numpy frame (BGR or RGB) to a PIL Image in RGB color space.
+        """
+        if frame.ndim != 3 or frame.shape[2] < 3:
+            raise ValueError(f"Unsupported frame shape: {frame.shape}")
+
+        # Handle alpha channel if present
+        if frame.shape[2] == 4:
+            # Assume BGRA ordering (OpenCV default)
+            rgb = frame[:, :, [2, 1, 0, 3]]
+            return Image.fromarray(rgb, mode="RGBA")
+
+        # Default: treat as BGR and convert to RGB
+        rgb = np.ascontiguousarray(frame[:, :, ::-1])
+        return Image.fromarray(rgb)
 
 
 if __name__ == "__main__":

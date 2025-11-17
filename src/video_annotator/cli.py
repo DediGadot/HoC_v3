@@ -30,6 +30,18 @@ from .utils.log_config import setup_logging
 from .utils.debug_viz import DebugVisualizer
 
 
+def _is_valid_annotation_timeline(data) -> bool:
+    """Heuristic check that JSON looks like a Stage 3 timeline."""
+    if not isinstance(data, dict):
+        return False
+    annotations = data.get("annotations")
+    if not isinstance(annotations, list) or not annotations:
+        return False
+    sample = annotations[0]
+    required_keys = {"title", "start_frame", "end_frame"}
+    return required_keys.issubset(sample.keys())
+
+
 app = typer.Typer(
     name="video-annotator",
     help="AI-powered video tutorial annotation system",
@@ -101,6 +113,21 @@ def annotate(
         False,
         "--cache-stats",
         help="Show detailed cache statistics after completion"
+    ),
+    professional_mode: bool = typer.Option(
+        False,
+        "--professional-mode",
+        help="Enable professional visualization mode (clean overlays, minimal clutter, polished UI)"
+    ),
+    professional_style: str = typer.Option(
+        "modern",
+        "--professional-style",
+        help="Professional visualization style (modern, bold, elegant)"
+    ),
+    user_intent: Optional[str] = typer.Option(
+        None,
+        "--user-intent", "-i",
+        help="User's goal or intent (e.g., 'I want to cook the best pad thai' or 'help me install bike chain for first time')"
     )
 ):
     """
@@ -119,6 +146,10 @@ def annotate(
 
         # NEXTGEN mode (zero-template, 3-pass refinement with Gemini 2.5)
         video-annotator annotate cooking_demo.mp4 --use-nextgen
+
+        # NEXTGEN with user intent (goal-aware annotations)
+        video-annotator annotate cooking_demo.mp4 --use-nextgen \
+            --user-intent "I want to cook the best pad thai like a Thai street vendor"
 
         # With debug output for inspection
         video-annotator annotate cooking_demo.mp4 --template pad_thai --debug
@@ -159,7 +190,10 @@ def annotate(
     logger.info(f"Work directory: {work_dir}")
     logger.info(f"NEXTGEN mode: {'ENABLED ✓ (3-pass refinement, Gemini 2.5)' if use_nextgen else 'disabled'}")
     logger.info(f"Debug mode: {'ENABLED ✓' if debug else 'disabled'}")
+    logger.info(f"Professional mode: {'ENABLED ✓ (clean overlays, style: ' + professional_style + ')' if professional_mode else 'disabled'}")
     logger.info(f"Cache: {'ENABLED ✓ (API responses cached)' if cache else 'DISABLED (fresh API calls)'}")
+    if user_intent:
+        logger.info(f"User Intent: \"{user_intent}\" 🎯")
 
     # Check for Gemini API key
     if not gemini_api_key:
@@ -181,9 +215,16 @@ def annotate(
             logger.info("🗑️  Clearing all cache...")
             from .utils.gemini_cache import GeminiCache
 
+            cache_root = work_dir / "cache"
+            logger.info(f"Cache root: {cache_root}")
+
             # Clear all cache types
             for cache_type in ["temporal", "pass1_discovery", "pass2_critique"]:
-                cache_instance = GeminiCache(cache_dir="work/cache", cache_type=cache_type, enabled=True)
+                cache_instance = GeminiCache(
+                    cache_dir=str(cache_root),
+                    cache_type=cache_type,
+                    enabled=True
+                )
                 count = cache_instance.clear()
                 logger.success(f"  Cleared {count} {cache_type} cache entries")
 
@@ -269,22 +310,65 @@ def annotate(
             understanding_result = {"annotations": []}
         else:
             annotations_file = work_dir / f"{input_video.stem}_annotations.json"
+            approved_file = work_dir / "approved_annotations.json"
 
-            if annotations_file.exists():
-                logger.info("Found existing annotations.json - skipping Stage 3")
+            # Initialize to None (will be set by one of the branches below)
+            understanding_result = None
+
+            # Priority: 1. Approved (locked) 2. Existing 3. Generate fresh
+            if approved_file.exists():
+                import json
+                with open(approved_file, 'r') as f:
+                    maybe_locked = json.load(f)
+
+                if _is_valid_annotation_timeline(maybe_locked):
+                    logger.info("✅ Found approved_annotations.json - using LOCKED annotations for consistency")
+                    understanding_result = maybe_locked
+                    with open(annotations_file, 'w') as f:
+                        json.dump(understanding_result, f, indent=2)
+                    logger.success(f"Using {len(understanding_result.get('annotations', []))} locked annotations")
+                else:
+                    logger.warning("approved_annotations.json exists but is not a timeline – ignoring (likely a confidence report)")
+
+            # Check for existing annotations if not loaded from approved file
+            if understanding_result is None and annotations_file.exists():
                 import json
                 with open(annotations_file, 'r') as f:
-                    understanding_result = json.load(f)
-            else:
+                    cached_data = json.load(f)
+
+                # Check if cached user_intent matches current user_intent
+                cached_intent = cached_data.get('user_intent')
+                intent_matches = (cached_intent == user_intent)
+
+                if intent_matches:
+                    logger.info("Found existing annotations.json with matching user intent - skipping Stage 3")
+                    understanding_result = cached_data
+                else:
+                    if user_intent and not cached_intent:
+                        logger.warning(f"⚠️  Cached annotations have NO user intent, but you specified: \"{user_intent}\"")
+                        logger.warning("   Regenerating annotations with goal-aware mode...")
+                    elif not user_intent and cached_intent:
+                        logger.warning(f"⚠️  Cached annotations have user intent: \"{cached_intent}\", but you didn't specify one")
+                        logger.warning("   Regenerating generic annotations...")
+                    else:
+                        logger.warning(f"⚠️  Cached user intent: \"{cached_intent}\" ≠ Current: \"{user_intent}\"")
+                        logger.warning("   Regenerating annotations with new goal...")
+                    # understanding_result stays None, will trigger regeneration below
+
+            # Generate fresh annotations if not loaded from approved or existing file
+            if understanding_result is None:
                 if use_nextgen:
                     # NEXTGEN mode: 3-pass iterative refinement (zero-template)
                     logger.info("🚀 Running NEXTGEN 3-pass analysis (Pass 1: Discovery, Pass 2: Critique, Pass 3: Predictive)")
+                    if user_intent:
+                        logger.info(f"   🎯 Goal-aware mode: Tailoring annotations to user intent")
                     understanding_result = run_stage3_nextgen(
                         video_path=input_video,
                         work_dir=work_dir,
                         gemini_api_key=gemini_api_key,
                         debug=debug,
-                        cache_enabled=cache
+                        cache_enabled=cache,
+                        user_intent=user_intent
                     )
                 else:
                     # Standard mode: Template-based single pass
@@ -299,6 +383,10 @@ def annotate(
                     )
                     understanding_result = understanding_pipeline.process()
 
+            # Ensure understanding_result was set
+            if understanding_result is None:
+                raise RuntimeError("Stage 3 failed to generate annotations - understanding_result is None")
+
             logger.success(f"✅ Stage 3 complete: {len(understanding_result['annotations'])} annotations generated")
             if use_nextgen:
                 logger.info("📊 NEXTGEN checkpoints saved:")
@@ -310,7 +398,7 @@ def annotate(
                     logger.info(f"  - rejected_annotations.json (low confidence annotations)")
 
             # Debug: Create Gemini analysis visualization
-            if debug and debug_viz and 'debug_data' in understanding_result:
+            if debug and debug_viz and understanding_result and 'debug_data' in understanding_result:
                 logger.info("🔍 Creating Gemini analysis visualization...")
 
                 # Handle NEXTGEN debug data structure (3 passes) vs standard (single pass)
@@ -375,7 +463,9 @@ def annotate(
                 video_path=str(input_video),
                 annotations_path=str(annotations_file),
                 output_dir=work_dir / "overlays",
-                detections_path=str(detections_file)
+                detections_path=str(detections_file),
+                professional_mode=professional_mode,
+                professional_style=professional_style
             )
             overlay_result = overlay_pipeline.process()
 
@@ -390,7 +480,10 @@ def annotate(
         renderer = EnhancedVideoRenderer(
             video_path=str(input_video),
             overlay_manifest_path=str(manifest_file),
-            output_path=str(output)
+            output_path=str(output),
+            detections_path=str(detections_file) if professional_mode else None,
+            annotations_path=str(annotations_file) if professional_mode else None,
+            professional_mode=professional_mode
         )
 
         renderer.render()
@@ -426,7 +519,7 @@ def annotate(
             # Generate HTML report
             logger.info("📊 Generating HTML debug report...")
             gemini_raw = None
-            if 'debug_data' in understanding_result:
+            if understanding_result and 'debug_data' in understanding_result:
                 gemini_raw = understanding_result['debug_data'].get('raw_gemini_response')
 
             debug_viz.generate_html_report(
@@ -438,6 +531,15 @@ def annotate(
                 output_name="pipeline_debug_report.html"
             )
 
+            # Generate condensed debug dashboard (VLM-focused grid layout)
+            logger.info("📊 Generating condensed debug dashboard...")
+            debug_viz.generate_enhanced_debug_html(
+                video_path=str(input_video),
+                annotations_data=annotations_data,
+                detections_data=detections_data,
+                output_name="condensed_debug_dashboard.html"
+            )
+
             logger.success(f"🔍 Debug outputs saved to: {work_dir / 'debug'}")
             logger.info("Debug contents:")
             logger.info("  🎬 comprehensive_debug.mp4 (ALL: detections+overlays+VLM+metrics+scenes)")
@@ -445,6 +547,7 @@ def annotate(
             logger.info("  🖼️  stage3_gemini_analysis.jpg (AI decision visualization)")
             logger.info("  📝 stage3_gemini_raw_response.json (full AI response)")
             logger.info("  📊 pipeline_debug_report.html (interactive report)")
+            logger.info("  🎯 condensed_debug_dashboard.html (VLM-focused grid layout)")
 
         # Summary
         logger.info("\n" + "=" * 70)
@@ -513,6 +616,70 @@ def list_templates():
 
     except Exception as e:
         typer.echo(f"Error listing templates: {e}", err=True)
+        sys.exit(1)
+
+
+@app.command()
+def lock_annotations(
+    video: Path = typer.Argument(..., help="Video file to lock annotations for", exists=True),
+    work_dir: Path = typer.Option("work", "--work-dir", "-w", help="Working directory for intermediate files")
+):
+    """Lock current annotations as approved for professional mode consistency.
+
+    This command copies {video}_annotations.json to approved_annotations.json,
+    marking it as the source of truth for future professional mode runs.
+    Use this after verifying annotation quality to ensure consistent outputs.
+    """
+    try:
+        import json
+        from loguru import logger
+
+        video_stem = video.stem
+        annotations_file = work_dir / f"{video_stem}_annotations.json"
+        approved_file = work_dir / "approved_annotations.json"
+
+        if not annotations_file.exists():
+            logger.error(f"❌ No annotations found: {annotations_file}")
+            logger.info("Run annotate command first to generate annotations")
+            sys.exit(1)
+
+        # Load and validate annotations
+        with open(annotations_file, 'r') as f:
+            data = json.load(f)
+
+        step_count = len(data.get('annotations', []))
+        task_name = data.get('task_name', 'Unknown')
+
+        if step_count == 0:
+            logger.error("❌ No annotations found in file")
+            sys.exit(1)
+
+        # Show summary
+        logger.info("=" * 70)
+        logger.info("Annotation Summary:")
+        logger.info(f"  Task: {task_name}")
+        logger.info(f"  Steps: {step_count}")
+        logger.info("=" * 70)
+
+        for i, ann in enumerate(data.get('annotations', []), 1):
+            title = ann.get('title', 'Untitled')
+            conf = ann.get('confidence', 0)
+            logger.info(f"  {i}. {title} (confidence: {conf:.2f})")
+
+        logger.info("=" * 70)
+
+        # Copy to approved
+        with open(approved_file, 'w') as f:
+            json.dump(data, f, indent=2)
+
+        logger.success(f"✅ Locked {step_count} annotations to: {approved_file}")
+        logger.info("Future professional mode runs will use these locked annotations")
+        logger.info("To regenerate: delete approved_annotations.json and re-run annotate")
+
+    except Exception as e:
+        typer.echo(f"Error locking annotations: {e}", err=True)
+        import traceback
+        traceback.print_exc()
         sys.exit(1)
 
 

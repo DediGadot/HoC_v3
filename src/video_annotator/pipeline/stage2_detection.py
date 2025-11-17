@@ -343,6 +343,12 @@ class ObjectDetectionPipeline:
             frame_det['objects'] = frame_objects
             tracked.append(frame_det)
 
+            # Only keep objects seen in this frame for next iteration
+            active_objects = {
+                obj['object_id']: obj['bbox']
+                for obj in frame_objects
+            }
+
         return tracked
 
     @staticmethod

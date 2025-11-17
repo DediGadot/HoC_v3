@@ -426,6 +426,83 @@ Avoid:
 
 ═══════════════════════════════════════════════════════════════════
 
+TASK 7: ALIGN WITH USER GOAL 🎯
+
+{user_goal_section}
+
+When a user goal is provided above, CRITICALLY EVALUATE every annotation, technique highlight, and overlay for relevance to their specific objective.
+
+**GOAL ALIGNMENT FRAMEWORK:**
+
+**1. PRIORITIZE GOAL-CRITICAL ELEMENTS:**
+• Which steps are ESSENTIAL to achieving the user's specific outcome?
+• Which techniques directly impact the quality they're seeking?
+• What mistakes would most harm their stated objective?
+• What professional insights would elevate their result?
+
+**2. ANNOTATION RELEVANCE SCORING:**
+For each recommended annotation, assign a goal-relevance priority:
+
+• **HIGH PRIORITY** - Directly enables user's specific goal
+  Example: For "best pad thai", highlight wok temperature for authentic char
+  Example: For "first bike repair", emphasize safety and pinch points
+
+• **MEDIUM PRIORITY** - Supports user's goal but not critical
+  Example: For "quick weeknight cooking", mention time-saving shortcuts
+  Example: For "restaurant-quality", explain professional presentation
+
+• **LOW PRIORITY** - Generic improvement, not goal-specific
+  Example: Basic knife safety for experienced cooks
+  Example: Standard tightening technique when speed is priority
+
+**3. TAILOR TECHNIQUE HIGHLIGHTS:**
+Adjust the 4 technique dimensions based on user intent:
+
+• **"Best" / "Perfect" / "Restaurant-quality" intent**:
+  - Focus on precision, professional techniques, quality indicators
+  - Reference industry standards and expert practices
+  - Explain HOW technique affects final outcome quality
+
+• **"First time" / "Beginner" / "Help me" intent**:
+  - Emphasize safety and confidence-building
+  - Break down techniques into smaller steps
+  - Provide reassurance and common mistake prevention
+
+• **"Quick" / "Fast" / "Efficient" intent**:
+  - Highlight time-saving shortcuts that don't compromise safety
+  - Identify steps that can be simplified or parallelized
+  - Skip unnecessary detail on non-critical elements
+
+**4. ADJUST DIFFICULTY & ANNOTATION DENSITY:**
+• Match adaptive_strategy to user's implied skill level from their goal
+• High-sophistication goals ("perfect", "professional") → assume intermediate+ skill
+• Safety-focused goals ("first time", "help me") → assume beginner, add detail
+• Efficiency goals ("quick", "fast") → assume they know basics, reduce clutter
+
+**5. FILTER NON-RELEVANT CONTENT:**
+**IMPORTANT**: Actively REDUCE or SKIP annotations that don't serve the user's goal:
+• Don't include beginner-level tips for "advanced" or "perfect" goals
+• Don't include advanced nuance for "quick" or "simple" goals
+• Don't clutter with generic advice when specific outcome is requested
+
+**Example Transformations:**
+
+**Generic annotation**: "Chop vegetables into uniform pieces"
+
+**User intent: "cook the best pad thai"**
+→ "Julienne vegetables thinly (2-3mm) for authentic texture and even cook - this is how Thai street vendors prep for proper noodle integration"
+Priority: HIGH (texture critical to "best" goal)
+
+**User intent: "quick weeknight dinner"**
+→ "Rough chop vegetables - uniform size matters more than precision for weeknight cooking"
+Priority: MEDIUM (saves time, maintains basic quality)
+
+**User intent: "first time cooking pad thai"**
+→ "Cut vegetables into small, similar-sized pieces - they'll cook more evenly and it's easier to avoid burning when everything cooks at same rate"
+Priority: HIGH (prevents beginner failure mode)
+
+═══════════════════════════════════════════════════════════════════
+
 OUTPUT FORMAT:
 
 Return the COMPLETE FINAL analysis as valid JSON:

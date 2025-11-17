@@ -343,13 +343,17 @@ class VisualUnderstandingPipeline:
         """
         overlays = []
 
-        # Get relevant object mappings for this step
+        # Get relevant object mappings for this step (allow partial overlaps)
         start_frame = step_mapping['start_frame']
         end_frame = step_mapping['end_frame']
 
         step_objects = [
             om for om in object_mappings
-            if om['frame_range'][0] >= start_frame and om['frame_range'][1] <= end_frame
+            if self._object_mapping_overlaps_step(
+                start_frame,
+                end_frame,
+                om.get('frame_range', [0, 0])
+            )
         ]
 
         # Create overlays for each object
@@ -364,6 +368,7 @@ class VisualUnderstandingPipeline:
                     "overlay_id": f"arrow_{step_mapping['step_id']}_{template_obj_name}",
                     "type": "arrow",
                     "target_object": template_obj_name,
+                    "target_class": obj_mapping.get('detected_class'),
                     "start_frame": obj_mapping['frame_range'][0],
                     "end_frame": obj_mapping['frame_range'][1],
                     "label": label,
@@ -400,6 +405,29 @@ class VisualUnderstandingPipeline:
             })
 
         return overlays
+
+    @staticmethod
+    def _object_mapping_overlaps_step(
+        step_start: int,
+        step_end: int,
+        frame_range: List[int]
+    ) -> bool:
+        """
+        Determine whether an object mapping overlaps a step range.
+
+        Args:
+            step_start: Step start frame
+            step_end: Step end frame
+            frame_range: [start_frame, end_frame] for object mapping
+
+        Returns:
+            bool: True if there is any overlap
+        """
+        if len(frame_range) != 2:
+            return False
+
+        obj_start, obj_end = frame_range
+        return obj_end >= step_start and obj_start <= step_end
 
     def _build_effects(
         self,

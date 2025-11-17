@@ -116,6 +116,33 @@ Think: If I were learning this task, what would I want to know?
 
 ═══════════════════════════════════════════════════════════════════
 
+5. USER GOAL ALIGNMENT 🎯
+
+{user_goal_section}
+
+If a user goal was provided, critically evaluate whether the analysis serves their specific objective:
+
+**Goal Relevance**
+• Are the identified steps aligned with achieving the user's stated outcome?
+• Do recommended annotations help the user reach their specific goal?
+• Are difficulty assessments adjusted for the user's implied skill level?
+• Are safety warnings appropriate for their experience level (implied from goal)?
+
+**Tailoring Quality**
+• Did I emphasize elements critical to their goal and de-emphasize irrelevant ones?
+• For "best"/"perfect" goals: Did I highlight quality indicators and professional techniques?
+• For "first time"/"help me" goals: Did I provide enough detail and safety guidance?
+• For "quick"/"fast" goals: Did I identify efficiency opportunities and skip unnecessary detail?
+
+**Annotation Priorities**
+• Are high-priority annotations truly critical to the user's specific outcome?
+• Did I waste attention on generic tips when specific goal was stated?
+• Should I adjust priorities based on user's intent?
+
+Think: Does this analysis help THIS user achieve THEIR specific goal, or is it too generic?
+
+═══════════════════════════════════════════════════════════════════
+
 OUTPUT FORMAT:
 
 Return your REVISED analysis as valid JSON:

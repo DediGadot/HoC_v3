@@ -98,11 +98,43 @@ class OverlayLayoutManager:
             >>> positioned[0]['position']  # 'bottom-center'
             >>> positioned[1]['position']  # 'bottom-left' (center occupied)
         """
+        # Validate inputs
+        if total_frames <= 0:
+            raise ValueError(f"total_frames must be positive, got {total_frames}")
+
         logger.info("📐 Assigning overlay positions to prevent blocking...")
+
+        # Validate and clean overlay data
+        valid_overlays = []
+        for overlay in predictive_overlays:
+            trigger_frame = overlay.get('trigger_frame', 0)
+            duration = self._get_overlay_duration(overlay)
+
+            # Validate frame values
+            if trigger_frame < 0:
+                logger.warning(f"Invalid trigger_frame {trigger_frame}, skipping overlay")
+                continue
+            if trigger_frame >= total_frames:
+                logger.warning(f"trigger_frame {trigger_frame} exceeds total_frames {total_frames}, skipping overlay")
+                continue
+            if duration <= 0:
+                logger.warning(f"Invalid duration {duration}, skipping overlay")
+                continue
+
+            # Ensure end frame doesn't exceed total frames
+            end_frame = min(trigger_frame + duration, total_frames)
+            if end_frame <= trigger_frame:
+                logger.warning(f"Invalid duration range for overlay, skipping")
+                continue
+
+            # Update duration to be within bounds
+            overlay['original_duration'] = duration  # Keep original for reference
+            # The _get_overlay_duration method will return the correct bounded value
+            valid_overlays.append(overlay)
 
         # Sort overlays by trigger frame for chronological processing
         sorted_overlays = sorted(
-            predictive_overlays,
+            valid_overlays,
             key=lambda o: o.get('trigger_frame', 0)
         )
 
@@ -112,7 +144,7 @@ class OverlayLayoutManager:
             trigger_frame = overlay.get('trigger_frame', 0)
             duration = self._get_overlay_duration(overlay)
 
-            for frame in range(trigger_frame, trigger_frame + duration):
+            for frame in range(trigger_frame, min(trigger_frame + duration, total_frames)):
                 if frame >= total_frames:
                     break  # Don't exceed video bounds
                 if frame not in frame_overlays:
@@ -197,11 +229,14 @@ class OverlayLayoutManager:
             90
         """
         if 'duration_frames' in overlay:
-            return overlay['duration_frames']
+            duration = overlay['duration_frames']
         elif overlay.get('duration') == 'phase_based':
-            return 90  # ~3 seconds at 30fps
+            duration = 90  # ~3 seconds at 30fps
         else:
-            return 60  # Default 2 seconds
+            duration = 60  # Default 2 seconds
+
+        # Ensure duration is positive
+        return max(1, duration)
 
 
 if __name__ == "__main__":

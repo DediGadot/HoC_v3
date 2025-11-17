@@ -185,7 +185,9 @@ def predict_next_steps(
 
         # Calculate trigger frame (lead_time before next step starts)
         action_frame = next_step["start_frame"]
-        trigger_frame = max(current_step["end_frame"] - lead_time_frames, current_step["start_frame"])
+        trigger_frame = action_frame - lead_time_frames
+        trigger_frame = max(trigger_frame, current_step["end_frame"])
+        trigger_frame = max(0, trigger_frame)
 
         # Build hint message
         next_action = next_step.get("name", f"Step {next_step['step_id']}")

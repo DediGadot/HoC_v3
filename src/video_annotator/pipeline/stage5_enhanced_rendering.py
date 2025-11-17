@@ -51,7 +51,10 @@ class EnhancedVideoRenderer:
         video_path: str,
         overlay_manifest_path: str,
         output_path: str,
-        bitrate: str = "12M"
+        bitrate: str = "12M",
+        detections_path: Optional[str] = None,
+        annotations_path: Optional[str] = None,
+        professional_mode: bool = False
     ):
         """
         Initialize enhanced video renderer.
@@ -61,7 +64,13 @@ class EnhancedVideoRenderer:
             overlay_manifest_path: Path to overlay manifest JSON from Stage 4
             output_path: Path to output video file
             bitrate: Target bitrate (e.g., "12M" for 12 Mbps)
+            detections_path: Optional path to detections for professional bbox rendering
+            annotations_path: Optional path to annotations for professional mode context
+            professional_mode: Enable professional mode features (default: False)
         """
+        self.professional_mode = professional_mode
+        self.detections_path = detections_path
+        self.annotations_path = annotations_path
         self.video_path = str(video_path)
         self.overlay_manifest_path = str(overlay_manifest_path)
         self.output_path = str(output_path)
@@ -231,14 +240,15 @@ class EnhancedVideoRenderer:
                 continue
 
             # Get the first file to determine the pattern
-            # Paths in manifest are already correct relative to cwd
-            first_file = Path(files[0])
+            # Paths in manifest are relative to the overlay manifest directory
+            manifest_dir = Path(self.overlay_manifest_path).parent
+            first_file = manifest_dir / files[0]  # Make absolute
             overlay_dir = first_file.parent
 
             # Extract base name (everything before "_frame_")
             base_name = first_file.stem.rsplit('_frame_', 1)[0]
 
-            # Build the pattern for FFmpeg image2 demuxer
+            # Build the pattern for FFmpeg image2 demuxer (use absolute path)
             pattern = str(overlay_dir / f"{base_name}_frame_%06d.png")
 
             # IMPORTANT: FFmpeg's image2 demuxer needs to know what frame number to start from
@@ -256,6 +266,28 @@ class EnhancedVideoRenderer:
 
             track_inputs[track_id] = (input_index, start_frame, end_frame)
             input_index += 1
+
+        # Check if we actually have any valid overlay tracks
+        if not track_inputs:
+            logger.warning("No valid overlay tracks with files found, performing simple re-encode")
+            # Reset command and do simple re-encode
+            cmd = ['ffmpeg', '-y', '-i', self.video_path]
+            if self.has_gpu:
+                cmd.extend([
+                    '-c:v', 'h264_nvenc',
+                    '-preset', 'p4',
+                    '-b:v', self.bitrate,
+                    '-c:a', 'copy'
+                ])
+            else:
+                cmd.extend([
+                    '-c:v', 'libx264',
+                    '-preset', 'medium',
+                    '-b:v', self.bitrate,
+                    '-c:a', 'copy'
+                ])
+            cmd.append(self.output_path)
+            return cmd
 
         # Build the filter_complex chain
         filter_parts = []

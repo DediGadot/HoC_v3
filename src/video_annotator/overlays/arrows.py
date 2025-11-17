@@ -110,7 +110,8 @@ class ArrowGenerator:
         duration_frames: int,
         image_size: Tuple[int, int],
         animation: str = "bezier_ease_in_out",
-        control_point_offset: int = -50
+        control_point_offset: int = -50,
+        color: Optional[str] = None
     ) -> List[np.ndarray]:
         """
         Generate animated arrow sequence.
@@ -144,6 +145,7 @@ class ArrowGenerator:
         )
 
         frames = []
+        color_rgba = self._resolve_color(color)
 
         for t in range(duration_frames):
             # Calculate animation progress (0.0 to 1.0)
@@ -164,7 +166,8 @@ class ArrowGenerator:
             img = self._create_arrow_image(
                 start_pos,
                 current_end,
-                image_size
+                image_size,
+                color_rgba
             )
 
             # Convert to numpy array
@@ -178,7 +181,8 @@ class ArrowGenerator:
         self,
         start_pos: Tuple[int, int],
         end_pos: Tuple[int, int],
-        image_size: Tuple[int, int]
+        image_size: Tuple[int, int],
+        color: Optional[str] = None
     ) -> np.ndarray:
         """
         Generate a static arrow (single frame).
@@ -191,7 +195,8 @@ class ArrowGenerator:
         Returns:
             numpy array: Arrow image (RGBA)
         """
-        img = self._create_arrow_image(start_pos, end_pos, image_size)
+        color_rgba = self._resolve_color(color)
+        img = self._create_arrow_image(start_pos, end_pos, image_size, color_rgba)
         return np.array(img)
 
     def _easing_function(self, t: float, animation_type: str) -> float:
@@ -267,7 +272,8 @@ class ArrowGenerator:
         self,
         start: Tuple[int, int],
         end: Tuple[int, int],
-        image_size: Tuple[int, int]
+        image_size: Tuple[int, int],
+        color_rgba: Tuple[int, int, int, int]
     ) -> Image.Image:
         """
         Create a single arrow image.
@@ -285,14 +291,10 @@ class ArrowGenerator:
         draw = ImageDraw.Draw(img)
 
         # Draw arrow shaft (line)
-        draw.line(
-            [start, end],
-            fill=self.color_rgba,
-            width=self.width
-        )
+        draw.line([start, end], fill=color_rgba, width=self.width)
 
         # Draw arrowhead
-        self._draw_arrowhead(draw, start, end)
+        self._draw_arrowhead(draw, start, end, color_rgba)
 
         return img
 
@@ -300,7 +302,8 @@ class ArrowGenerator:
         self,
         draw: ImageDraw.ImageDraw,
         start: Tuple[int, int],
-        end: Tuple[int, int]
+        end: Tuple[int, int],
+        color_rgba: Tuple[int, int, int, int]
     ):
         """
         Draw arrowhead at the end of the arrow.
@@ -334,7 +337,20 @@ class ArrowGenerator:
             (int(p2_x), int(p2_y))
         ]
 
-        draw.polygon(points, fill=self.color_rgba)
+        draw.polygon(points, fill=color_rgba)
+
+    def _resolve_color(self, color: Optional[str]) -> Tuple[int, int, int, int]:
+        """
+        Resolve requested color to RGBA tuple.
+        """
+        if color is None:
+            return self.color_rgba
+
+        try:
+            return hex_to_rgba(color)
+        except Exception:
+            logger.warning(f"Invalid arrow color '{color}', falling back to default")
+            return self.color_rgba
 
 
 if __name__ == "__main__":

@@ -322,6 +322,15 @@ def analyze_video_temporal_sequence(
         >>> print(f"Analyzed {len(sequence.analyses)} windows")
         >>> print(f"Average difficulty: {sequence.overall_difficulty:.1f}/5")
     """
+    # Validate inputs
+    if window_size <= 0:
+        raise ValueError(f"window_size must be positive, got {window_size}")
+    if overlap < 0:
+        raise ValueError(f"overlap must be non-negative, got {overlap}")
+    if overlap >= window_size:
+        raise ValueError(f"overlap ({overlap}) must be less than window_size ({window_size})")
+    if sampling_fps <= 0:
+        raise ValueError(f"sampling_fps must be positive, got {sampling_fps}")
     from ..utils.video_io import VideoReader
     from ..utils.gemini_cache import (
         GeminiCache, compute_video_hash, compute_prompt_hash,
@@ -357,6 +366,7 @@ def analyze_video_temporal_sequence(
     sample_interval = max(1, int(video_fps / sampling_fps))
     logger.info(f"Sample interval: {sample_interval} frames ({video_fps:.1f} fps → {sampling_fps} fps)")
 
+    # Load all necessary frames (for sliding windows we do need most of them)
     all_frames = []
     all_indices = []
 
@@ -368,9 +378,20 @@ def analyze_video_temporal_sequence(
     reader.close()
     logger.success(f"Sampled {len(all_frames)} frames")
 
+    # Warn if memory usage might be high
+    estimated_memory_mb = len(all_frames) * 2  # Rough estimate: 2MB per frame for 1080p
+    if estimated_memory_mb > 1000:  # More than 1GB
+        logger.warning(f"⚠️  High memory usage expected: ~{estimated_memory_mb}MB for {len(all_frames)} frames")
+        logger.info("Consider reducing video length or sampling rate for less memory usage")
+
     # Create sliding windows
     logger.info("\n[Step 2] Creating sliding windows...")
     stride = window_size - overlap
+
+    # Check if we have enough frames for at least one window
+    if len(all_frames) < window_size:
+        raise ValueError(f"Not enough frames for analysis. Need at least {window_size}, got {len(all_frames)}")
+
     windows = []
 
     for i in range(0, len(all_frames) - window_size + 1, stride):
@@ -434,6 +455,16 @@ def analyze_video_temporal_sequence(
             logger.error(f"Window {window_id} failed: {e}")
             # Continue with other windows
             continue
+
+    # Check if failure rate is too high
+    total_windows = len(windows)
+    if total_windows > 0:
+        failed_windows = total_windows - len(analyses)
+        failure_rate = failed_windows / total_windows
+        if failure_rate > 0.5:  # More than 50% failure rate
+            logger.warning(f"⚠️  High failure rate: {failed_windows}/{total_windows} windows failed ({failure_rate:.1%})")
+            if failure_rate > 0.8:  # If 80%+ fail, consider it a critical failure
+                raise RuntimeError(f"Critical failure: {failed_windows}/{total_windows} windows failed ({failure_rate:.1%})")
 
     if not analyses:
         raise RuntimeError("All temporal window analyses failed")

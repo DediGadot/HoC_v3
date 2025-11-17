@@ -30,6 +30,8 @@ from ..overlays.next_step_hints import NextStepHintGenerator
 from ..overlays.preemptive_warnings import PreemptiveWarningGenerator
 from ..overlays.skill_indicators import SkillIndicatorGenerator
 from ..overlays.technique_highlights import TechniqueHighlightGenerator
+from ..overlays.professional_step_indicator import ProfessionalStepIndicatorGenerator
+from ..overlays.professional_instruction import ProfessionalInstructionGenerator
 
 
 class OverlayGenerationPipeline:
@@ -63,7 +65,9 @@ class OverlayGenerationPipeline:
         video_path: str,
         annotations_path: str,
         output_dir: Path,
-        detections_path: str = None
+        detections_path: str = None,
+        professional_mode: bool = False,
+        professional_style: str = "modern"
     ):
         """
         Initialize overlay generation pipeline.
@@ -73,7 +77,11 @@ class OverlayGenerationPipeline:
             annotations_path: Path to Stage 3 annotations JSON
             output_dir: Directory to save overlay PNG sequences
             detections_path: Optional path to Stage 2 detections JSON for object tracking
+            professional_mode: Enable professional visualization mode (default: False)
+            professional_style: Professional style variant (default: "modern")
         """
+        self.professional_mode = professional_mode
+        self.professional_style = professional_style
         self.video_path = str(video_path)
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -157,6 +165,20 @@ class OverlayGenerationPipeline:
             font_size=28,
             position="bottom-center"
         )
+
+        # Initialize professional mode generators if enabled
+        if self.professional_mode:
+            logger.info(f"Professional mode ENABLED - using style: {self.professional_style}")
+            self.pro_step_gen = ProfessionalStepIndicatorGenerator(
+                style=self.professional_style,
+                font_size=24,
+                position="top-left"
+            )
+            self.pro_instruction_gen = ProfessionalInstructionGenerator(
+                style=self.professional_style,
+                font_size=32,
+                position="bottom-center"
+            )
 
     def _load_detections(self, detections_path: str):
         """
@@ -254,6 +276,185 @@ class OverlayGenerationPipeline:
 
         return positions
 
+    def _process_professional_mode(self) -> Dict[str, Any]:
+        """
+        Process overlays in professional mode (clean, minimal overlays only).
+
+        Generates:
+        - Professional step indicators (X / Y counter)
+        - Professional instruction overlays (high-confidence only, ≥0.70)
+        - NO arrows, callouts, or debug overlays
+
+        Returns:
+            dict: Overlay manifest with professional overlay tracks
+        """
+        logger.info(f"🎨 PROFESSIONAL MODE: Generating clean, minimal overlays")
+        logger.info(f"   Style: {self.professional_style}")
+        logger.info(f"   Confidence threshold: ≥0.70")
+
+        overlay_tracks = {}
+        total_steps = len(self.annotations)
+
+        # Validate annotations for professional mode consistency
+        approved_file = self.output_dir.parent / "approved_annotations.json"
+        if not approved_file.exists():
+            logger.warning("⚠️  No approved_annotations.json found!")
+            logger.warning("   Annotations may vary between runs (VLM uses temperature=0.7)")
+            logger.warning(f"   To lock annotations: video-annotator lock-annotations {self.video_path}")
+        else:
+            logger.success("✅ Using approved (locked) annotations - professional output will be consistent")
+
+        # Generate step indicators for each annotation step
+        for step_idx, annotation in enumerate(self.annotations):
+            step_number = step_idx + 1
+            step_title = annotation.get('title', f'Step {step_number}')
+            start_frame = annotation.get('start_frame', 0)
+            end_frame = annotation.get('end_frame', 100)
+            duration_frames = end_frame - start_frame
+
+            # Generate step indicator
+            logger.info(f"   Generating step indicator: {step_number}/{total_steps} - {step_title}")
+
+            step_frames = self.pro_step_gen.generate_step_indicator_sequence(
+                step_number=step_number,
+                total_steps=total_steps,
+                step_title=step_title,
+                duration_frames=duration_frames,
+                image_size=(self.video_width, self.video_height),
+                fade_in_frames=25,
+                fade_out_frames=25
+            )
+
+            # Save step indicator frames
+            overlay_id = f"pro_step_{step_number:03d}"
+            overlay_dir = self.output_dir / overlay_id
+            overlay_dir.mkdir(parents=True, exist_ok=True)
+
+            frame_files = []
+            for frame_offset, frame in enumerate(step_frames):
+                frame_number = start_frame + frame_offset
+                filename = f"{overlay_id}_frame_{frame_number:06d}.png"
+                filepath = overlay_dir / filename
+
+                # Convert numpy array to PIL Image and save
+                img = Image.fromarray(frame)
+                img.save(filepath)
+                frame_files.append(str(filepath.relative_to(self.output_dir)))
+
+            overlay_tracks[overlay_id] = {
+                'type': 'professional_step_indicator',
+                'start_frame': start_frame,
+                'end_frame': end_frame,
+                'files': frame_files,  # Changed from 'frames' to 'files' for Stage 5 compatibility
+                'step_number': step_number,
+                'total_steps': total_steps
+            }
+
+        # Generate instruction overlays for high-confidence annotations
+        instruction_count = 0
+        for step_idx, annotation in enumerate(self.annotations):
+            step_confidence = annotation.get('confidence', 1.0)
+            step_title = annotation.get('title', '')
+            start_frame = annotation.get('start_frame', 0)
+            end_frame = annotation.get('end_frame', 100)
+            duration_frames = end_frame - start_frame
+
+            # Filter by confidence (≥0.70)
+            if step_confidence < 0.70:
+                logger.debug(f"   Skipping low-confidence instruction: {step_title} (conf={step_confidence:.2f})")
+                continue
+
+            instruction_count += 1
+            logger.info(f"   Generating instruction: {step_title} (conf={step_confidence:.2f})")
+
+            instruction_frames = self.pro_instruction_gen.generate_instruction_sequence(
+                message=step_title,
+                duration_frames=duration_frames,
+                image_size=(self.video_width, self.video_height),
+                confidence=step_confidence,
+                fade_in_frames=25,
+                fade_out_frames=25,
+                is_bold=False
+            )
+
+            # Save instruction frames
+            overlay_id = f"pro_instruction_{instruction_count:03d}"
+            overlay_dir = self.output_dir / overlay_id
+            overlay_dir.mkdir(parents=True, exist_ok=True)
+
+            frame_files = []
+            for frame_offset, frame in enumerate(instruction_frames):
+                frame_number = start_frame + frame_offset
+                filename = f"{overlay_id}_frame_{frame_number:06d}.png"
+                filepath = overlay_dir / filename
+
+                # Convert numpy array to PIL Image and save
+                img = Image.fromarray(frame)
+                img.save(filepath)
+                frame_files.append(str(filepath.relative_to(self.output_dir)))
+
+            overlay_tracks[overlay_id] = {
+                'type': 'professional_instruction',
+                'start_frame': start_frame,
+                'end_frame': end_frame,
+                'files': frame_files,  # Changed from 'frames' to 'files' for Stage 5 compatibility
+                'message': step_title,
+                'confidence': step_confidence
+            }
+
+        logger.success(f"✅ Generated {len(overlay_tracks)} professional overlay tracks")
+        logger.info(f"   - {total_steps} step indicators")
+        logger.info(f"   - {instruction_count} instruction overlays (≥0.70 confidence)")
+
+        # Create manifest
+        manifest = {
+            "video_path": self.video_path,
+            "template_name": self.template_name,
+            "video_size": (self.video_width, self.video_height),
+            "total_frames": self.video_frame_count,
+            "fps": self.video_fps,
+            "overlay_tracks": overlay_tracks,
+            "professional_mode": True,
+            "professional_style": self.professional_style
+        }
+
+        # Validate frame coverage
+        covered_frames = set()
+        for track_id, track in overlay_tracks.items():
+            start = track['start_frame']
+            end = track['end_frame']
+            covered_frames.update(range(start, end))
+
+        total_frames = self.video_frame_count
+        uncovered_frames = set(range(total_frames)) - covered_frames
+        coverage_pct = (len(covered_frames) / total_frames * 100) if total_frames > 0 else 0
+
+        logger.info(f"📊 Frame Coverage Analysis:")
+        logger.info(f"   Total frames: {total_frames}")
+        logger.info(f"   Covered frames: {len(covered_frames)} ({coverage_pct:.1f}%)")
+
+        if uncovered_frames:
+            gap_count = len(uncovered_frames)
+            if gap_count <= 20:
+                logger.warning(f"   ⚠️  {gap_count} frames without overlays: {sorted(list(uncovered_frames))[:20]}")
+            else:
+                logger.warning(f"   ⚠️  {gap_count} frames without overlays (showing first 20): {sorted(list(uncovered_frames))[:20]}...")
+        else:
+            logger.success("   ✅ 100% frame coverage - all frames have overlays")
+
+        # Save manifest
+        manifest_path = self.output_dir / "overlay_manifest.json"
+        with open(manifest_path, 'w') as f:
+            json.dump(manifest, f, indent=2)
+
+        logger.success(f"Overlay manifest saved: {manifest_path}")
+
+        logger.info("=" * 70)
+        logger.success("Professional Mode Overlay Generation Complete")
+        logger.info("=" * 70)
+
+        return manifest
+
     def process(self) -> Dict[str, Any]:
         """
         Run complete overlay generation pipeline.
@@ -269,6 +470,12 @@ class OverlayGenerationPipeline:
         logger.info("=" * 70)
         logger.info("Starting Overlay Generation Pipeline")
         logger.info("=" * 70)
+
+        # Use professional mode if enabled
+        if self.professional_mode:
+            return self._process_professional_mode()
+
+        # Otherwise, use standard mode
 
         # Collect all overlays from all steps
         all_overlays = []
@@ -295,11 +502,11 @@ class OverlayGenerationPipeline:
                 if 'duration_frames' in overlay_spec:
                     overlay_spec['end_frame'] = trigger + overlay_spec['duration_frames']
                 elif overlay_spec.get('duration') == 'phase_based':
-                    # Phase-based: show for ~3 seconds (90 frames at 30fps)
-                    overlay_spec['end_frame'] = trigger + 90
+                    # Phase-based: show for ~3 seconds based on actual FPS
+                    overlay_spec['end_frame'] = trigger + int(round(self.video_fps * 3.0))
                 else:
-                    # Default: 2 seconds (60 frames at 30fps)
-                    overlay_spec['end_frame'] = trigger + 60
+                    # Default: 2 seconds using the actual FPS
+                    overlay_spec['end_frame'] = trigger + int(round(self.video_fps * 2.0))
 
         all_overlays.extend(self.predictive_overlays)
 
@@ -388,6 +595,7 @@ class OverlayGenerationPipeline:
 
         target_object = spec.get('target_object', None)
         target_class = spec.get('target_class', None)
+        arrow_color = spec.get('arrow_color')
 
         # Try to find object position using tracking
         tracked_position = None
@@ -435,7 +643,8 @@ class OverlayGenerationPipeline:
             end_pos=end_pos,
             duration_frames=duration,
             image_size=(self.video_width, self.video_height),
-            animation=spec.get('animation', 'bezier_ease_in_out')
+            animation=spec.get('animation', 'bezier_ease_in_out'),
+            color=arrow_color
         )
 
         # Save frames

@@ -103,6 +103,9 @@ class ApprovedAnnotations(BaseModel):
     approval_rate: float = Field(..., description="Percentage of approved annotations")
     total_duration_seconds: float = Field(..., description="Total processing time (all 3 passes)")
     total_cost_estimate: float = Field(..., description="Total estimated cost")
+    approved_step_ids: List[int] = Field(default_factory=list, description="Step IDs that passed filtering")
+    approved_overlay_indices: List[int] = Field(default_factory=list, description="Indices of predictive overlays that passed filtering")
+    confidence_threshold: float = Field(0.7, description="Confidence threshold that was applied")
 
 
 class IterativeRefinementOrchestrator:
@@ -227,12 +230,13 @@ class IterativeRefinementOrchestrator:
         logger.success(f"Sampled {len(frames)} frames (interval: {sample_interval})")
         return frames, frame_indices
 
-    async def analyze_video(self, video_path: Path) -> ApprovedAnnotations:
+    async def analyze_video(self, video_path: Path, user_intent: Optional[str] = None) -> ApprovedAnnotations:
         """
         Execute 3-pass iterative refinement pipeline.
 
         Args:
             video_path: Path to video file
+            user_intent: Optional user goal/intent to tailor analysis
 
         Returns:
             ApprovedAnnotations: Final approved annotations with metrics
@@ -242,6 +246,8 @@ class IterativeRefinementOrchestrator:
         """
         logger.info("=" * 70)
         logger.info("Starting 3-Pass Iterative Refinement Pipeline")
+        if user_intent:
+            logger.info(f"🎯 Goal-Aware Mode: \"{user_intent}\"")
         logger.info("=" * 70)
 
         start_time = time.time()
@@ -249,19 +255,19 @@ class IterativeRefinementOrchestrator:
         # Pass 1: Discovery
         logger.info("\n[PASS 1] DISCOVERY - Zero-template task understanding")
         logger.info("-" * 70)
-        draft = await self._pass1_discovery(video_path)
+        draft = await self._pass1_discovery(video_path, user_intent=user_intent)
         self.pass1_output = draft
 
         # Pass 2: Self-Critique
         logger.info("\n[PASS 2] SELF-CRITIQUE - Review and refinement")
         logger.info("-" * 70)
-        refined = await self._pass2_critique(video_path, draft)
+        refined = await self._pass2_critique(video_path, draft, user_intent=user_intent)
         self.pass2_output = refined
 
         # Pass 3: Predictive
         logger.info("\n[PASS 3] PREDICTIVE - Look-ahead analysis")
         logger.info("-" * 70)
-        final = await self._pass3_predictive(video_path, refined)
+        final = await self._pass3_predictive(video_path, refined, user_intent=user_intent)
         self.pass3_output = final
 
         # Confidence Filtering
@@ -289,26 +295,27 @@ class IterativeRefinementOrchestrator:
 
         return approved
 
-    async def _pass1_discovery(self, video_path: Path) -> DraftAnnotations:
+    async def _pass1_discovery(self, video_path: Path, user_intent: Optional[str] = None) -> DraftAnnotations:
         """
         Pass 1: Initial video understanding without templates.
 
         Args:
             video_path: Path to video file
+            user_intent: Optional user goal/intent to tailor analysis
 
         Returns:
             DraftAnnotations: Draft task structure
         """
         from ..utils.gemini_cache import compute_video_hash, compute_prompt_hash, compute_cache_key
 
-        # Compute cache key
+        # Compute cache key (include user_intent in cache key if provided)
         video_hash = compute_video_hash(str(video_path))
-        prompt_hash = compute_prompt_hash(self.pass1_prompt_template)
+        prompt_hash = compute_prompt_hash(self.pass1_prompt_template + (user_intent or ""))
         model_name = getattr(self.client, 'model_name', 'gemini-2.0-flash')
 
         cache_key = compute_cache_key(
             video_hash=video_hash,
-            identifier="pass1",
+            identifier="pass1" + ("_intent" if user_intent else ""),
             prompt_hash=prompt_hash,
             model_name=model_name,
             temperature=0.7
@@ -334,8 +341,8 @@ class IterativeRefinementOrchestrator:
 
         logger.info(f"Analyzing {len(frames)} frames with Gemini 2.5 thinking mode")
 
-        # Use task discovery module
-        task_structure = discover_task_structure(frames, frame_indices, self.client)
+        # Use task discovery module with user_intent
+        task_structure = discover_task_structure(frames, frame_indices, self.client, user_intent=user_intent)
 
         duration = time.time() - start_time
 
@@ -365,7 +372,8 @@ class IterativeRefinementOrchestrator:
     async def _pass2_critique(
         self,
         video_path: Path,
-        draft: DraftAnnotations
+        draft: DraftAnnotations,
+        user_intent: Optional[str] = None
     ) -> RefinedAnnotations:
         """
         Pass 2: Self-critique and refinement.
@@ -373,6 +381,7 @@ class IterativeRefinementOrchestrator:
         Args:
             video_path: Path to video file
             draft: Draft annotations from Pass 1
+            user_intent: Optional user goal/intent to tailor analysis
 
         Returns:
             RefinedAnnotations: Refined task structure with improvements
@@ -416,9 +425,19 @@ class IterativeRefinementOrchestrator:
         # Sample same frames for consistency
         frames, frame_indices = self._sample_frames(video_path, fps=5.0)
 
+        # Build user_goal_section if intent provided
+        user_goal_section = ""
+        if user_intent:
+            user_goal_section = f"""
+User's stated intent: "{user_intent}"
+
+When reviewing, ensure the analysis serves this specific goal.
+"""
+
         # Build critique prompt with draft
         prompt = self.pass2_prompt_template.format(
-            draft_json=draft_json
+            draft_json=draft_json,
+            user_goal_section=user_goal_section
         )
 
         logger.info(f"Reviewing Pass 1 output with self-critique...")
@@ -468,7 +487,8 @@ class IterativeRefinementOrchestrator:
     async def _pass3_predictive(
         self,
         video_path: Path,
-        refined: RefinedAnnotations
+        refined: RefinedAnnotations,
+        user_intent: Optional[str] = None
     ) -> FinalAnnotations:
         """
         Pass 3: Add predictive intelligence and adaptive difficulty.
@@ -479,6 +499,7 @@ class IterativeRefinementOrchestrator:
         Args:
             video_path: Path to video file
             refined: Refined annotations from Pass 2
+            user_intent: Optional user goal/intent to tailor analysis
 
         Returns:
             FinalAnnotations: Final annotations with predictive overlays
@@ -513,12 +534,23 @@ class IterativeRefinementOrchestrator:
         # Dense sampling for prediction (10fps) - reuse frames if needed
         frames, frame_indices = self._sample_frames(video_path, fps=10.0)
 
+        # Build user_goal_section if intent provided
+        user_goal_section = ""
+        if user_intent:
+            user_goal_section = f"""
+User's stated intent: "{user_intent}"
+
+Apply TASK 7: ALIGN WITH USER GOAL framework to all overlays and annotations.
+Prioritize elements that directly support their specific outcome.
+"""
+
         # Build predictive prompt with motion context
         motion_context_str = json.dumps(motion_context, indent=2)
         refined_dict = refined.revised_structure.model_dump() if hasattr(refined.revised_structure, 'model_dump') else refined.revised_structure.dict()
         prompt = self.pass3_prompt_template.format(
             refined_json=json.dumps(refined_dict, indent=2),
-            motion_context=motion_context_str
+            motion_context=motion_context_str,
+            user_goal_section=user_goal_section
         )
 
         logger.info(f"Analyzing {len(frames)} frames for predictive intelligence...")
@@ -778,12 +810,15 @@ class IterativeRefinementOrchestrator:
 
         approved = []
         rejected = []
+        approved_step_ids: List[int] = []
+        approved_overlay_indices: List[int] = []
 
         # Filter steps by confidence
         for step in final.final_structure.steps:
             step_dict = step.model_dump() if hasattr(step, 'model_dump') else step.dict()
             if step.confidence >= threshold:
                 approved.append(step_dict)
+                approved_step_ids.append(step.step_id)
             else:
                 rejected.append({
                     "annotation": step_dict,
@@ -793,10 +828,11 @@ class IterativeRefinementOrchestrator:
                 })
 
         # Filter predictive overlays by confidence
-        for overlay in final.predictive_overlays:
+        for idx, overlay in enumerate(final.predictive_overlays):
             overlay_dict = overlay.model_dump() if hasattr(overlay, 'model_dump') else overlay.dict()
             if overlay.confidence >= threshold:
                 approved.append(overlay_dict)
+                approved_overlay_indices.append(idx)
             else:
                 rejected.append({
                     "annotation": overlay_dict,
@@ -822,7 +858,10 @@ class IterativeRefinementOrchestrator:
             rejected_count=len(rejected),
             approval_rate=approval_rate,
             total_duration_seconds=0.0,  # Will be updated by caller
-            total_cost_estimate=0.0  # Will be updated by caller
+            total_cost_estimate=0.0,  # Will be updated by caller
+            approved_step_ids=approved_step_ids,
+            approved_overlay_indices=approved_overlay_indices,
+            confidence_threshold=threshold
         )
 
 

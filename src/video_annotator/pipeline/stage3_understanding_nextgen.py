@@ -26,6 +26,7 @@ from loguru import logger
 
 from ..models.gemini_client import GeminiClient
 from ..models.gemini_iterative import IterativeRefinementOrchestrator
+from ..utils.video_io import get_video_info
 
 
 class NextGenUnderstandingPipeline:
@@ -60,7 +61,8 @@ class NextGenUnderstandingPipeline:
         work_dir: Path,
         gemini_api_key: Optional[str] = None,
         debug: bool = False,
-        cache_enabled: bool = True
+        cache_enabled: bool = True,
+        user_intent: Optional[str] = None
     ):
         """
         Initialize next-gen understanding pipeline.
@@ -71,12 +73,23 @@ class NextGenUnderstandingPipeline:
             gemini_api_key: Gemini API key (or use GEMINI_API_KEY env var)
             debug: Enable debug logging
             cache_enabled: Enable caching for API responses (default: True)
+            user_intent: Optional user goal/intent to tailor analysis
         """
         self.video_path = Path(video_path)
         self.work_dir = Path(work_dir)
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self.debug = debug
         self.cache_enabled = cache_enabled
+        self.user_intent = user_intent
+        self.video_fps = 30.0
+
+        try:
+            video_info = get_video_info(str(self.video_path))
+            fps = float(video_info.get("fps", 0))
+            if fps > 0:
+                self.video_fps = fps
+        except Exception as exc:  # pragma: no cover - diagnostic only
+            logger.warning(f"Could not determine video FPS, defaulting to 30fps: {exc}")
 
         # Initialize Gemini client with thinking mode
         logger.info("Initializing Gemini 2.5 client with thinking mode...")
@@ -119,8 +132,8 @@ class NextGenUnderstandingPipeline:
         logger.info("Starting Next-Gen Visual Understanding Pipeline")
         logger.info("=" * 70)
 
-        # Run 3-pass analysis
-        approved = await self.orchestrator.analyze_video(self.video_path)
+        # Run 3-pass analysis with user intent
+        approved = await self.orchestrator.analyze_video(self.video_path, user_intent=self.user_intent)
 
         # Convert to output format compatible with downstream stages
         results = self._convert_to_output_format(approved)
@@ -156,21 +169,29 @@ class NextGenUnderstandingPipeline:
         """
         logger.info("Converting to output format for downstream stages...")
 
+        fps = self.video_fps if self.video_fps and self.video_fps > 0 else 30.0
+
         # Extract final task structure
         task_structure = self.orchestrator.pass3_output.final_structure
+
+        # Respect the confidence filter by only keeping approved step IDs
+        approved_step_ids = set(approved.approved_step_ids or [])
 
         # Build annotations list
         annotations = []
 
         for step in task_structure.steps:
+            if approved_step_ids and step.step_id not in approved_step_ids:
+                continue
+
             annotation = {
                 "step_id": step.step_id,
                 "title": step.name,
                 "start_frame": step.start_frame,
                 "end_frame": step.end_frame,
-                "start_time": round(step.start_frame / 30.0, 2),  # TODO: Get actual FPS
-                "end_time": round(step.end_frame / 30.0, 2),
-                "duration": round((step.end_frame - step.start_frame) / 30.0, 2),
+                "start_time": round(step.start_frame / fps, 2),
+                "end_time": round(step.end_frame / fps, 2),
+                "duration": round((step.end_frame - step.start_frame) / fps, 2),
                 "description": ", ".join(step.actions) if step.actions else "",
                 "confidence": step.confidence,
                 "difficulty": step.difficulty,
@@ -184,7 +205,11 @@ class NextGenUnderstandingPipeline:
 
         # Add predictive overlays
         predictive_overlays = []
-        for overlay in self.orchestrator.pass3_output.predictive_overlays:
+        approved_overlay_indexes = set(approved.approved_overlay_indices or [])
+        for idx, overlay in enumerate(self.orchestrator.pass3_output.predictive_overlays):
+            if approved_overlay_indexes and idx not in approved_overlay_indexes:
+                continue
+
             overlay_dict = {
                 "type": overlay.type,
                 "trigger_frame": overlay.trigger_frame,
@@ -234,6 +259,7 @@ class NextGenUnderstandingPipeline:
             "task_name": task_structure.task.get("name", "Unknown Task"),
             "task_category": task_structure.task.get("category", "general"),
             "task_goal": task_structure.task.get("goal", ""),
+            "user_intent": task_structure.user_intent,  # User's stated goal/intent
             "difficulty": task_structure.task.get("overall_difficulty", "unknown"),
             "estimated_duration": task_structure.task.get("estimated_duration", "unknown"),
             "total_steps": len(task_structure.steps),
@@ -476,7 +502,8 @@ def run_stage3_nextgen(
     work_dir: Path,
     gemini_api_key: Optional[str] = None,
     debug: bool = False,
-    cache_enabled: bool = True
+    cache_enabled: bool = True,
+    user_intent: Optional[str] = None
 ) -> Dict[str, Any]:
     """
     Run Stage 3 with next-gen zero-template pipeline.
@@ -490,6 +517,7 @@ def run_stage3_nextgen(
         gemini_api_key: Gemini API key (optional)
         debug: Enable debug logging
         cache_enabled: Enable caching for API responses (default: True)
+        user_intent: Optional user goal/intent to tailor analysis
 
     Returns:
         dict: Annotation results
@@ -498,7 +526,8 @@ def run_stage3_nextgen(
         >>> results = run_stage3_nextgen(
         ...     video_path="cooking.mp4",
         ...     work_dir=Path("work"),
-        ...     gemini_api_key="YOUR_KEY"
+        ...     gemini_api_key="YOUR_KEY",
+        ...     user_intent="I want to cook the best pad thai"
         ... )
         >>> print(f"Steps: {results['total_steps']}")
     """
@@ -508,14 +537,18 @@ def run_stage3_nextgen(
         work_dir=work_dir,
         gemini_api_key=gemini_api_key,
         debug=debug,
-        cache_enabled=cache_enabled
+        cache_enabled=cache_enabled,
+        user_intent=user_intent
     )
 
     # Run async pipeline
-    loop = asyncio.get_event_loop()
-    results = loop.run_until_complete(pipeline.process())
-
-    return results
+    try:
+        return asyncio.run(pipeline.process())
+    except RuntimeError as exc:
+        # Fallback when asyncio.run() cannot be used (e.g., running inside an existing loop)
+        logger.debug(f"asyncio.run failed ({exc}), using existing loop fallback")
+        loop = asyncio.get_event_loop()
+        return loop.run_until_complete(pipeline.process())
 
 
 if __name__ == "__main__":
